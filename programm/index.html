@@ -1,0 +1,1340 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rennradplaner</title>
+<link rel="icon" href="/rennradplaner.ico">
+<link rel="stylesheet" href="/lib/leaflet.css">
+<style>
+@font-face{font-family:"Inter";src:url(/lib/fonts/inter-latin-wght-normal.woff2) format("woff2");font-weight:100 900;font-display:swap}
+@font-face{font-family:"Barlow C";src:url(/lib/fonts/barlow-condensed-latin-500-normal.woff2) format("woff2");font-weight:500;font-display:swap}
+@font-face{font-family:"Barlow C";src:url(/lib/fonts/barlow-condensed-latin-600-normal.woff2) format("woff2");font-weight:600;font-display:swap}
+@font-face{font-family:"Barlow C";src:url(/lib/fonts/barlow-condensed-latin-700-normal.woff2) format("woff2");font-weight:700;font-display:swap}
+:root{--nacht:#12233d;--nacht2:#1c3355;--gelb:#ffd21f;--gelb2:#fff4c2;--bg:#f6f4ef;--panel:#fff;--panel2:#faf8f4;--ink:#1a2233;--ink2:#3b4556;--muted:#7a8394;--line:#e8e3d9;
+  --accent:#1f5fbf;--accent2:#e9f0fb;--ok:#2f7d4f;--warn:#a76200;--bad:#b4262a;--shadow:0 1px 2px rgba(18,35,61,.06),0 8px 28px rgba(18,35,61,.10);--r:14px;
+  --zahl:"Barlow C","Arial Narrow",sans-serif}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:14px/1.5 Inter,"Segoe UI",system-ui,sans-serif;-webkit-font-smoothing:antialiased;font-feature-settings:"cv11","ss01"}
+b,strong{font-weight:600}
+button,input,select{font:inherit;color:inherit}
+#app{display:grid;grid-template-columns:410px 1fr;height:100vh}
+#seite{display:flex;flex-direction:column;background:var(--bg);border-right:1px solid var(--line);min-height:0;z-index:5}
+#kopf{position:relative;display:flex;align-items:center;gap:12px;padding:16px 18px 14px;background:var(--nacht);color:#fff;overflow:hidden}
+#kopf::before{content:"";position:absolute;inset:0;opacity:.16;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='420' height='90' viewBox='0 0 420 90' fill='none' stroke='%23fff' stroke-width='1'%3E%3Cpath d='M0 70 C60 40 90 75 150 50 S250 20 300 45 S380 70 420 30'/%3E%3Cpath d='M0 80 C60 52 95 85 150 62 S250 34 300 57 S380 82 420 44'/%3E%3Cpath d='M0 60 C60 28 85 65 150 38 S250 6 300 33 S380 58 420 16'/%3E%3Cpath d='M0 90 C60 64 100 95 150 74 S250 48 300 69 S380 94 420 58'/%3E%3C/svg%3E") right center/cover no-repeat}
+#kopf>*{position:relative}
+#kopf .logo{width:38px;height:38px;border-radius:11px;background:var(--gelb);display:grid;place-items:center;color:var(--nacht);flex:none}
+#kopf h1{font:700 23px/1 var(--zahl);margin:0;letter-spacing:.6px;text-transform:uppercase}
+#kopf .ver{color:#aab8cf;font-size:11.5px;margin-top:3px}
+#pill{margin-left:auto;font-size:12px;font-weight:500;padding:4px 10px;border-radius:99px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.18);color:#dfe7f3;white-space:nowrap;max-width:180px;overflow:hidden;text-overflow:ellipsis}
+#pill.ok::before,#pill.lauf::before,#pill.fehl::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:6px;vertical-align:1px;background:#5fd08b}
+#pill.lauf::before{background:var(--gelb);animation:puls 1.2s infinite}#pill.fehl::before{background:#ff6b6b}
+@keyframes puls{50%{opacity:.3}}
+#tabs{display:flex;padding:0 8px;background:var(--nacht2)}
+#tabs button{flex:1;border:0;background:none;padding:10px 2px 9px;cursor:pointer;color:#a9b7cc;font-weight:500;font-size:12.5px;border-bottom:3px solid transparent;display:flex;flex-direction:column;align-items:center;gap:3px;transition:color .15s}
+#tabs button:hover{color:#fff}
+#tabs button svg{width:18px;height:18px}
+#tabs button.an{color:#fff;border-bottom-color:var(--gelb)}
+#inhalt{flex:1;overflow:auto;padding:16px 16px 28px;min-height:0}
+.tab{display:none}.tab.an{display:block}
+h2{font:600 15px/1 var(--zahl);text-transform:uppercase;letter-spacing:1.2px;color:var(--ink2);margin:22px 2px 9px;display:flex;align-items:center;gap:8px}
+h2::before{content:"";width:14px;height:3px;border-radius:2px;background:var(--gelb)}
+h2:first-child{margin-top:2px}
+.karte{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:14px;box-shadow:0 1px 2px rgba(18,35,61,.04)}
+.zeile{display:flex;align-items:center;gap:8px}
+.zeile+.zeile{margin-top:9px}
+.grow{flex:1;min-width:0}
+.feld{position:relative}
+input[type=text],input[type=number],input[type=password],select{width:100%;padding:9px 11px;border:1px solid var(--line);border-radius:10px;background:var(--panel);outline:none;transition:border-color .15s,box-shadow .15s}
+input:focus,select:focus{border-color:var(--nacht2);box-shadow:0 0 0 3px var(--gelb2)}
+input[type=number]{font:600 17px var(--zahl);text-align:center;padding:6px}
+.btn{border:1px solid var(--line);background:var(--panel);padding:7px 12px;border-radius:10px;cursor:pointer;font-weight:500;white-space:nowrap;display:inline-flex;align-items:center;gap:6px;transition:all .15s}
+.btn:hover{border-color:var(--nacht2);background:var(--panel2)}
+.btn:disabled{opacity:.45;cursor:default}
+.btn.klein{padding:4px 9px;font-size:12.5px;border-radius:8px}
+.btn.icon{padding:7px;line-height:0;color:var(--ink2)}
+.btn.icon svg{width:16px;height:16px}
+.btn.prim{background:var(--gelb);border-color:#e9bd00;color:var(--nacht);font-weight:600}
+.btn.prim:hover{background:#ffdb4d}
+.btn.gross{width:100%;justify-content:center;padding:13px;font:700 19px/1 var(--zahl);letter-spacing:1px;text-transform:uppercase;border-radius:12px;box-shadow:0 4px 14px rgba(255,210,31,.35)}
+.btn.aktiv{background:var(--nacht);border-color:var(--nacht);color:#fff}
+.seg{display:flex;background:var(--panel2);border:1px solid var(--line);border-radius:11px;padding:3px;gap:2px}
+.seg button{flex:1;border:0;background:none;padding:7px 4px;border-radius:8px;cursor:pointer;font-size:13px;font-weight:500;color:var(--ink2);transition:all .15s;line-height:1.2}
+.seg button:hover{color:var(--ink)}
+.seg button.an{background:var(--nacht);color:#fff;box-shadow:0 1px 3px rgba(18,35,61,.3)}
+.lbl{font-size:12px;color:var(--muted);font-weight:500;margin-bottom:5px;display:flex;justify-content:space-between;align-items:baseline;gap:6px}
+.lbl b{color:var(--ink);font:600 16px/1 var(--zahl);letter-spacing:.3px}
+.regler{display:grid;grid-template-columns:1fr 74px;gap:12px;align-items:center}
+input[type=range]{width:100%;accent-color:var(--nacht)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font-size:12px;padding:3px 9px;border-radius:99px;background:var(--panel2);border:1px solid var(--line);display:inline-flex;align-items:center;gap:5px}
+.chip button{border:0;background:none;cursor:pointer;color:var(--muted);padding:0 0 0 2px;font-size:15px;line-height:1}
+.chip.k{cursor:pointer;transition:all .15s}
+.hinweis{font-size:12px;color:var(--muted)}
+.meldung{font-size:13px;padding:10px 12px;border-radius:11px;margin-top:10px;background:#eef4fb;color:var(--ink2);border:1px solid #d6e3f5}
+.meldung.fehl{background:#fdeeee;color:#8a1c1c;border-color:#f3c9c9}
+.meldung.warn{background:#fff7e0;color:#6e4a00;border-color:#f2dc9b}
+details.mehr{margin-top:10px;border:1px solid var(--line);border-radius:var(--r);background:var(--panel)}
+details.mehr summary{cursor:pointer;padding:11px 14px;font-weight:500;list-style:none;display:flex;justify-content:space-between;align-items:center}
+details.mehr summary::-webkit-details-marker{display:none}
+details.mehr summary::after{content:"";width:8px;height:8px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(45deg);margin-right:4px;transition:transform .2s}
+details.mehr[open] summary::after{transform:rotate(-135deg)}
+details.mehr .in{padding:2px 14px 14px}
+.kompass{display:grid;grid-template-columns:repeat(9,1fr);gap:3px}
+.kompass button{border:1px solid var(--line);background:var(--panel2);border-radius:8px;padding:6px 0;font:600 14px var(--zahl);cursor:pointer;color:var(--ink2)}
+.kompass button.an{background:var(--nacht);border-color:var(--nacht);color:#fff}
+.vorlagen{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.vorlagen .btn{background:var(--panel2)}
+.vorlagen .btn b{font:600 14px var(--zahl);color:var(--muted);margin-left:2px}
+.liste{display:flex;flex-direction:column;gap:9px}
+.rk{border:1px solid var(--line);border-radius:var(--r);background:var(--panel);padding:11px 11px 10px 16px;position:relative;cursor:pointer;transition:border-color .15s,box-shadow .15s}
+.rk:hover{border-color:#cfc6b4}
+.rk.sel{border-color:var(--nacht);box-shadow:0 0 0 3px var(--gelb2),var(--shadow)}
+.rk .farbe{position:absolute;left:0;top:12px;bottom:12px;width:5px;border-radius:0 5px 5px 0}
+.rk.aus{opacity:.5}
+.rk .t{display:flex;align-items:center;gap:4px}
+.rk .t .n{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600;font-size:13px}
+.rk .t .n small{display:block;font:600 12px var(--zahl);letter-spacing:1px;text-transform:uppercase;color:var(--muted)}
+.rk .btn.icon{border-color:transparent;background:none;padding:5px}
+.rk .btn.icon:hover{background:var(--panel2);border-color:var(--line)}
+.kz{display:flex;gap:16px;margin-top:6px;flex-wrap:wrap}
+.kz div{font-size:11.5px;color:var(--muted)}
+.kz b{display:block;font:600 22px/1.05 var(--zahl);color:var(--ink);letter-spacing:.2px}
+.kz b small{font-size:14px;color:var(--ink2);font-weight:500;margin-left:1px}
+.spark{display:block;width:100%;height:34px;margin-top:6px}
+.balken{display:flex;height:5px;border-radius:4px;overflow:hidden;margin-top:6px;background:var(--line)}
+.ak{display:grid;grid-template-columns:6px 1fr auto;gap:11px;align-items:center;padding:9px 12px 9px 10px;border:1px solid var(--line);border-radius:12px;background:var(--panel);cursor:pointer;transition:border-color .15s}
+.ak:hover{border-color:#cfc6b4}
+.ak .p{width:6px;height:36px;border-radius:3px}
+.ak .n{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ak .w{font-size:12px;color:var(--muted)}
+.ak .g{font:700 24px/1 var(--zahl);text-align:right}
+.ak .g small{display:block;font:500 11px Inter,sans-serif;color:var(--muted);margin-top:2px}
+.tabelle{width:100%;border-collapse:collapse;font-size:13px}
+.tabelle td{padding:6px 0;border-bottom:1px solid var(--line)}
+.tabelle tr:last-child td{border-bottom:0}
+.tabelle td:last-child{text-align:right;font-weight:500}
+#kartebox{position:relative;min-width:0}
+#karte{position:absolute;inset:0;background:#eceae4}
+.leaflet-container{font:inherit}
+.leaflet-bar a{border-radius:0!important}
+.leaflet-bar{border:0!important;box-shadow:var(--shadow)!important;border-radius:11px!important;overflow:hidden}
+#fortschritt{position:absolute;left:50%;top:14px;transform:translateX(-50%);z-index:900;display:none;flex-direction:column;gap:6px;min-width:380px;max-width:600px}
+.fx{background:var(--panel);border:1px solid var(--line);box-shadow:var(--shadow);border-radius:13px;padding:10px 14px}
+.fx .tx{font-size:13px;margin-bottom:7px;display:flex;justify-content:space-between;gap:10px}
+.fx .tx span{font:600 15px/1 var(--zahl);color:var(--muted)}
+.fx .bar{height:6px;background:#efebe2;border-radius:4px;overflow:hidden}
+.fx .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--nacht2),var(--accent));transition:width .4s}
+.fx.plan .bar i{background:linear-gradient(90deg,#e9bd00,var(--gelb))}
+.fx .sub{font-size:12px;color:var(--muted);margin-top:6px}
+.kw{position:absolute;z-index:800;background:var(--panel);border:1px solid var(--line);box-shadow:var(--shadow);border-radius:var(--r)}
+#wetter{right:12px;top:12px;padding:9px 13px;display:none;font-size:12.5px;min-width:160px}
+#wetter .gr{font:700 30px/1 var(--zahl)}
+#ebenen{right:12px;bottom:24px;padding:12px 14px;width:232px;font-size:13px}
+#ebenen .kt{font:600 14px var(--zahl);letter-spacing:1px;text-transform:uppercase;color:var(--ink2);margin-bottom:4px}
+#ebenen label{display:flex;align-items:center;gap:8px;padding:3px 0;cursor:pointer}
+#ebenen select{margin-top:8px;padding:6px 8px;font-size:13px}
+input[type=checkbox]{accent-color:var(--nacht);width:15px;height:15px}
+.leg{display:flex;gap:10px;margin-top:9px;font-size:11px;color:var(--muted);flex-wrap:wrap}
+.leg span{display:inline-flex;align-items:center;gap:4px}
+.leg i{width:16px;height:5px;border-radius:3px;display:inline-block}
+#modus{left:50%;bottom:28px;transform:translateX(-50%);padding:9px 14px;display:none;font-weight:500;font-size:13px;background:var(--nacht);color:#fff;border-color:var(--nacht)}
+#modus .btn{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.25);color:#fff}
+#profil{left:12px;right:256px;bottom:24px;display:none;padding:12px 16px 10px}
+#profil .kopf{display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding-right:24px}
+#profil .kopf .n{font-weight:600;font-size:14px}
+#profil .kz{margin:0}
+#profil .kz b{font-size:20px}
+#profil svg{display:block;width:100%;height:150px;margin-top:6px;cursor:crosshair}
+#profil .poileiste{display:flex;gap:6px;overflow:auto;margin-top:6px;padding-bottom:2px}
+#profil .poileiste .chip{white-space:nowrap}
+#profil.fahrt{padding:10px 14px 10px;max-height:44vh;overflow:auto}
+.fa-kopf{display:flex;align-items:center;gap:12px;padding-right:28px;flex-wrap:wrap}
+.fa-kopf .bar{width:5px;height:34px;border-radius:3px;flex:none}
+.fa-kopf .tt{min-width:0;flex:0 1 auto}
+.fa-kopf .tt b{display:block;font:700 19px/1.05 var(--zahl);letter-spacing:.4px;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:280px}
+.fa-kopf .tt span{font-size:11.5px;color:var(--muted)}
+.fa-kz{display:flex;gap:4px 16px;flex-wrap:wrap;margin-left:auto}
+.fa-kz div{font-size:10.5px;color:var(--muted);line-height:1.15;text-transform:uppercase;letter-spacing:.4px}
+.fa-kz b{display:block;font:600 19px/1.05 var(--zahl);color:var(--ink);letter-spacing:.2px;text-transform:none}
+.fa-kz b small{font-size:12px;font-weight:500;color:var(--ink2);margin-left:1px}
+.fa-grid{display:grid;grid-template-columns:minmax(0,1fr) 290px;gap:14px;margin-top:8px}
+.fa-grid svg{display:block;width:100%;height:auto;cursor:crosshair}
+.fa-seite{font-size:12px;min-width:0}
+.fa-seite h4{margin:0 0 4px;font:600 12.5px var(--zahl);letter-spacing:1px;text-transform:uppercase;color:var(--muted)}
+.fa-an{display:grid;grid-template-columns:18px minmax(0,1fr) auto;gap:2px 8px;align-items:center;padding:4px 0;border-bottom:1px solid var(--line);cursor:pointer}
+.fa-an:hover{background:var(--panel2)}
+.fa-an .nr{width:18px;height:18px;border-radius:50%;color:#fff;font:700 11px/18px var(--zahl);text-align:center}
+.fa-an .nm{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fa-an .w2{grid-column:2/4;color:var(--muted);font-size:11.5px}
+.fa-an .zt{font:600 14px var(--zahl)}
+.fa-best{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;margin-top:2px}
+.fa-best div{background:var(--panel2);border-radius:7px;padding:4px 2px;text-align:center;font-size:10px;color:var(--muted)}
+.fa-best b{display:block;font:600 15px/1.1 var(--zahl);color:var(--ink)}
+.fa-kad{display:flex;height:10px;border-radius:5px;overflow:hidden;margin:4px 0 3px}
+.fa-leg{display:flex;justify-content:space-between;font-size:10.5px;color:var(--muted)}
+@media (max-width:1100px){.fa-grid{grid-template-columns:1fr}.fa-kz{margin-left:0}}
+#diag pre{white-space:pre-wrap;font:12px/1.45 Consolas,ui-monospace,monospace;margin:0;max-height:55vh;overflow:auto}
+#anstieg{right:256px;top:12px;width:430px;max-height:calc(100% - 290px);overflow:auto;display:none;padding:0}
+#anstieg .ak-kopf{background:var(--nacht);color:#fff;padding:14px 18px 12px;border-radius:var(--r) var(--r) 0 0;position:relative}
+#anstieg h3{margin:6px 26px 0 0;font:700 26px/1.05 var(--zahl);letter-spacing:.4px;text-transform:uppercase}
+#anstieg .unter{font:500 16px var(--zahl);color:#c6d2e4;letter-spacing:.5px;margin-top:3px}
+#anstieg .ak-in{padding:12px 18px 16px}
+#anstieg .zu,#profil .zu{position:absolute;right:10px;top:9px;border:0;background:none;cursor:pointer;font-size:22px;line-height:1;color:var(--muted)}
+#anstieg .zu{color:#c6d2e4}
+#anstieg svg{display:block;width:100%;margin-top:4px}
+.kat{font:700 12px/1 var(--zahl);padding:4px 8px 3px;border-radius:6px;color:#fff;text-transform:uppercase;letter-spacing:1px;display:inline-block}
+.tip{position:absolute;pointer-events:none;background:var(--nacht);color:#fff;font-size:12px;padding:6px 9px;border-radius:8px;white-space:nowrap;z-index:1000;display:none;box-shadow:0 4px 14px rgba(0,0,0,.25)}
+.tip b{font-weight:600}
+#ctx{position:absolute;z-index:1100;display:none;background:var(--nacht);color:#fff;border-radius:12px;box-shadow:0 10px 30px rgba(10,20,40,.35);padding:6px;min-width:210px}
+#ctx .ko{font:500 12.5px var(--zahl);letter-spacing:.8px;color:#9fb0c9;padding:4px 10px 6px;border-bottom:1px solid rgba(255,255,255,.12);margin-bottom:4px}
+#ctx button{display:flex;align-items:center;gap:10px;width:100%;border:0;background:none;color:#fff;text-align:left;padding:9px 10px;border-radius:8px;cursor:pointer;font-size:14px;font-weight:500}
+#ctx button:hover,#ctx button:focus{background:rgba(255,255,255,.12);outline:none}
+#ctx button i{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font:700 12px/1 Inter,sans-serif;font-style:normal;color:#fff;flex:none}
+.leaflet-popup-content-wrapper{border-radius:12px;box-shadow:var(--shadow)}
+.leaflet-popup-content{margin:11px 14px;font-size:13px;line-height:1.45;color:var(--ink)}
+.vorschlag{position:absolute;left:0;right:0;top:100%;margin-top:4px;background:var(--panel);border:1px solid var(--line);border-radius:11px;box-shadow:var(--shadow);z-index:50;display:none;overflow:hidden}
+.vorschlag div{padding:9px 11px;cursor:pointer;font-size:13px;border-bottom:1px solid var(--line)}
+.vorschlag div:last-child{border:0}
+.vorschlag div:hover{background:var(--gelb2)}
+.pin{width:28px;height:28px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);border:3px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.35);display:grid;place-items:center}
+.pin span{transform:rotate(45deg);color:#fff;font:700 13px/1 var(--zahl)}
+.poi{width:24px;height:24px;border-radius:50%;background:#fff;border:2px solid var(--nacht);display:grid;place-items:center;box-shadow:0 1px 4px rgba(0,0,0,.3);font:700 12px/1 var(--zahl);color:var(--nacht)}
+.bst{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;color:#fff;font:700 13px/1 Inter,sans-serif;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.35)}
+.mini{font-size:11.5px;color:var(--muted)}
+.leer{color:var(--muted);font-size:13px;padding:16px;text-align:center;border:1.5px dashed var(--line);border-radius:var(--r);background:var(--panel2)}
+@media (max-width:900px){#app{grid-template-columns:1fr;grid-template-rows:55vh 45vh}#seite{order:2}#profil{right:12px}#profil.fahrt{max-height:50vh}#anstieg{right:12px;width:auto;left:12px}#ebenen{display:none}}
+</style>
+</head>
+<body>
+<div id="app">
+<aside id="seite">
+  <div id="kopf">
+    <div class="logo"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 20h20L15 8l-4 6-3-3z"/><circle cx="18" cy="5" r="2"/></svg></div>
+    <div><h1>Rennradplaner</h1><div class="ver" id="ver"></div></div>
+    <div id="pill">startet …</div>
+  </div>
+  <nav id="tabs">
+    <button data-tab="planen" class="an"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 17l6-6 4 4 8-8"/><path d="M14 7h7v7"/></svg>Planen</button>
+    <button data-tab="anstiege"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 20h20L14 6l-4 6-3-3z"/></svg>Anstiege</button>
+    <button data-tab="routen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 19a3 3 0 1 1 0-6h12a3 3 0 1 0 0-6H8"/><circle cx="6" cy="19" r="1"/></svg>Routen</button>
+    <button data-tab="fahrten"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 8v4l3 2"/><circle cx="12" cy="12" r="9"/></svg>Fahrten</button>
+    <button data-tab="system"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-2.7 1.1V21a2 2 0 1 1-4 0v-.1a1.6 1.6 0 0 0-2.7-1.1l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1A1.6 1.6 0 0 0 3.6 15H3a2 2 0 1 1 0-4h.1a1.6 1.6 0 0 0 1.1-2.7l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1A1.6 1.6 0 0 0 9.6 4.6V4a2 2 0 1 1 4 0v.1a1.6 1.6 0 0 0 2.7 1.1l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.6 1.6 0 0 0 1.1 2.7H21a2 2 0 1 1 0 4h-.1a1.6 1.6 0 0 0-1.5 1z"/></svg>System</button>
+  </nav>
+  <div id="inhalt">
+  <!-- ======================= PLANEN ======================= -->
+  <section class="tab an" id="t-planen">
+    <h2>Start und Ziel</h2>
+    <div class="karte">
+      <div class="seg" id="s-art"><button data-v="rund" class="an">Rundtour</button><button data-v="strecke">Strecke A → B</button></div>
+      <div class="zeile" style="margin-top:10px"><div class="feld grow"><input type="text" id="startfeld" placeholder="Start: Ort oder Adresse suchen" autocomplete="off"><div class="vorschlag" id="startvor"></div></div>
+        <button class="btn icon" id="startkarte" title="Start auf der Karte setzen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg></button>
+        <button class="btn icon" id="startort" title="Aktueller Standort"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></button></div>
+      <div class="zeile" id="zielzeile" style="display:none"><div class="feld grow"><input type="text" id="zielfeld" placeholder="Ziel: Ort oder Adresse suchen" autocomplete="off"><div class="vorschlag" id="zielvor"></div></div>
+        <button class="btn icon" id="zielkarte" title="Ziel auf der Karte setzen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 21V4h11l-2 4 2 4H5"/></svg></button></div>
+      <div class="zeile"><span class="hinweis grow">Wegpunkte, Sperren und Start/Ziel auch per Rechtsklick auf die Karte.</span><button class="btn klein" id="viakarte">+ Wegpunkt</button></div>
+      <div class="chips" id="viachips" style="margin-top:6px"></div>
+    </div>
+
+    <h2>Tour</h2>
+    <div class="karte">
+      <div class="lbl">Distanz <b id="km-w"></b></div>
+      <div class="regler"><input type="range" id="km-r" min="15" max="250" step="5"><input type="number" id="km-n" min="10" max="300" step="1"></div>
+      <div class="lbl" style="margin-top:10px">Höhenmeter <b id="hm-w"></b></div>
+      <div class="regler"><input type="range" id="hm-r" min="0" max="3500" step="50"><input type="number" id="hm-n" min="0" max="5000" step="10"></div>
+      <div class="vorlagen" id="vorlagen"></div>
+      <div class="lbl" style="margin-top:12px">Belag</div>
+      <div class="seg" id="s-modus"><button data-v="strasse">Straße + Radwege</button><button data-v="schotter">Schotter ok</button><button data-v="alles">Alles</button></div>
+      <div class="lbl" style="margin-top:10px">Charakter</div>
+      <div class="seg" id="s-intens"><button data-v="locker">Locker</button><button data-v="normal">Ausgewogen</button><button data-v="hart">Steil &amp; hart</button></div>
+    </div>
+
+    <details class="mehr" id="mehr1">
+      <summary>Richtung, Form und Wind</summary>
+      <div class="in">
+        <div class="lbl">Grobe Richtung</div>
+        <div class="kompass" id="kompass"></div>
+        <div class="lbl" style="margin-top:10px">Form</div>
+        <div class="seg" id="s-form"><button data-v="auto">Automatisch</button><button data-v="rund">Rund</button><button data-v="gestreckt">Gestreckt</button></div>
+        <label class="zeile" style="margin-top:10px;cursor:pointer"><input type="checkbox" id="c-wind"> <span class="grow">Wind berücksichtigen: Gegenwind lieber auf dem Hinweg</span></label>
+        <div class="hinweis" id="windinfo"></div>
+      </div>
+    </details>
+    <details class="mehr" id="mehr2">
+      <summary>Routing-Feinheiten</summary>
+      <div class="in">
+        <div class="lbl">Hauptstraßen</div>
+        <div class="seg" id="s-haupt"><button data-v="normal">Egal</button><button data-v="meiden">Meiden</button><button data-v="stark">Stark meiden</button></div>
+        <div class="lbl" style="margin-top:10px">Doppelt befahrene Abschnitte</div>
+        <div class="seg" id="s-doppelt"><button data-v="meiden">Möglichst vermeiden</button><button data-v="ok">Erlaubt, wenn sinnvoll</button></div>
+        <label class="zeile" style="margin-top:10px;cursor:pointer"><input type="checkbox" id="c-sperr"> <span class="grow">Baustellen und Sperrungen umfahren</span></label>
+        <label class="zeile" style="cursor:pointer"><input type="checkbox" id="c-neu"> <span class="grow">Neue Strecken bevorzugen (eigene Fahrten meiden)</span></label>
+        <label class="zeile" style="cursor:pointer" title="Bergauf eher ruhige kleine Straßen, bergab eher breite Kreis- und Landesstraßen mit guter Sicht"><input type="checkbox" id="c-bergab"> <span class="grow">Bergauf klein, bergab größere Straßen</span></label>
+        <div class="zeile" style="margin-top:10px">
+          <div class="grow"><div class="lbl">Toleranz Distanz</div><select id="tolkm"><option value="4">± 4 %</option><option value="8">± 8 %</option><option value="12">± 12 %</option><option value="20">± 20 %</option></select></div>
+          <div class="grow"><div class="lbl">Toleranz Hm</div><select id="tolhm"><option value="50">± 50 hm</option><option value="100">± 100 hm</option><option value="150">± 150 hm</option><option value="250">± 250 hm</option></select></div>
+        </div>
+        <div class="zeile">
+          <div class="grow"><div class="lbl">Vorschläge</div><select id="varianten"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></div>
+          <div class="grow"><div class="lbl">Tempo km/h</div><input type="number" id="tempo" min="10" max="50" step="0.5" placeholder="aus Fahrten"></div>
+        </div>
+      </div>
+    </details>
+    <details class="mehr" id="mehr3">
+      <summary>Anstiege und Sperren für diese Tour</summary>
+      <div class="in">
+        <div class="lbl">Einbauen</div><div class="chips" id="pflichtchips"></div>
+        <div class="lbl" style="margin-top:8px">Ausschließen</div><div class="chips" id="ohnechips"></div>
+        <div class="lbl" style="margin-top:8px">Eigene Sperren</div><div class="chips" id="zonenchips"></div>
+        <div class="hinweis" style="margin-top:8px">Anstieg auf der Karte anklicken und „Einbauen“ oder „Ausschließen“ wählen. Sperren per Rechtsklick auf die Karte.</div>
+      </div>
+    </details>
+
+    <div style="margin-top:14px"><button class="btn prim gross" id="planen">Touren planen</button></div>
+    <div id="planmeldung"></div>
+    <div id="ergebnisse" class="liste" style="margin-top:12px"></div>
+  </section>
+
+  <!-- ======================= ANSTIEGE ======================= -->
+  <section class="tab" id="t-anstiege">
+    <h2>Filter</h2>
+    <div class="karte">
+      <div class="hinweis" style="margin-bottom:8px">Es werden nur Anstiege gezeigt, die zum gewählten Belag passen: <b id="belaginfo"></b></div>
+      <div class="chips" id="katfilter"></div>
+      <div class="zeile" style="margin-top:10px">
+        <div class="grow"><div class="lbl">Min. Länge</div><select id="f-len"><option value="0">alle</option><option value="300">300 m</option><option value="500">500 m</option><option value="1000">1 km</option><option value="2000">2 km</option></select></div>
+        <div class="grow"><div class="lbl">Min. Ø-Steigung</div><select id="f-avg"><option value="0">alle</option><option value="4">4 %</option><option value="6">6 %</option><option value="8">8 %</option><option value="10">10 %</option></select></div>
+      </div>
+      <label class="zeile" style="margin-top:8px;cursor:pointer"><input type="checkbox" id="f-aus"> <span class="grow">Nur im Kartenausschnitt</span></label>
+      <label class="zeile" style="cursor:pointer"><input type="checkbox" id="f-neu"> <span class="grow">Nur noch nicht gefahrene</span></label>
+    </div>
+    <h2 style="display:flex;justify-content:space-between;align-items:center"><span id="anzahlan">Anstiege</span>
+      <span class="seg" id="s-sort" style="text-transform:none;letter-spacing:0;width:250px"><button data-v="avg">Steigung</button><button data-v="len">Länge</button><button data-v="gain">Hm</button><button data-v="max100">Max</button></span></h2>
+    <div id="anliste" class="liste"></div>
+  </section>
+
+  <!-- ======================= ROUTEN ======================= -->
+  <section class="tab" id="t-routen">
+    <h2>Gespeicherte Routen</h2>
+    <div id="gespeichert" class="liste"></div>
+    <div class="zeile" style="margin-top:12px"><label class="btn klein" style="cursor:pointer">GPX importieren<input type="file" id="gpximp" accept=".gpx" style="display:none"></label></div>
+  </section>
+
+  <!-- ======================= FAHRTEN ======================= -->
+  <section class="tab" id="t-fahrten">
+    <h2>Ride with GPS</h2>
+    <div class="karte">
+      <div class="zeile"><span class="grow">Letzte Fahrten abgleichen</span><select id="fanzahl" style="width:78px"><option>5</option><option>8</option><option selected>10</option><option>15</option><option>20</option><option>30</option></select><button class="btn" id="fsync">Abgleichen</button></div>
+      <div class="hinweis" id="finfo" style="margin-top:8px"></div>
+    </div>
+    <h2><span>Fahrten</span><button class="btn klein" id="fausblenden" style="margin-left:auto;text-transform:none;letter-spacing:0;font:500 12.5px Inter,sans-serif">Alle ausblenden</button></h2>
+    <div class="hinweis" style="margin:-2px 2px 8px">Fahrt anklicken zeigt sie auf der Karte mit Profil und Anstiegen. Nochmal anklicken blendet sie wieder aus.</div>
+    <div id="fliste" class="liste"></div>
+  </section>
+
+  <!-- ======================= SYSTEM ======================= -->
+  <section class="tab" id="t-system">
+    <h2>Planungsgebiet</h2>
+    <div class="karte" id="gebietinfo"></div>
+    <div class="zeile" style="margin-top:8px"><span class="grow hinweis">Radius um den Start</span><select id="radius" style="width:130px"><option value="0">aus Distanz</option><option value="20">20 km</option><option value="30">30 km</option><option value="40">40 km</option><option value="50">50 km</option><option value="60">60 km</option><option value="70">70 km</option></select><button class="btn" id="aufbauen">Vorbereiten</button></div>
+    <h2>Zugänge</h2>
+    <div class="karte" id="zugang"></div>
+    <details class="mehr"><summary>Schlüssel eintragen oder ändern</summary><div class="in">
+      <div class="lbl">MapTiler (Karte)</div><input type="password" id="k-mt" placeholder="unverändert lassen">
+      <div class="lbl" style="margin-top:8px">TomTom (Baustellen)</div><input type="password" id="k-tt" placeholder="unverändert lassen">
+      <div class="lbl" style="margin-top:8px">Ride with GPS API-Key</div><input type="password" id="k-rk" placeholder="unverändert lassen">
+      <div class="lbl" style="margin-top:8px">Ride with GPS Auth-Token</div><input type="password" id="k-rt" placeholder="unverändert lassen">
+      <button class="btn prim" id="ksave" style="margin-top:10px">Speichern</button><div class="hinweis" style="margin-top:6px">Wird dauerhaft im Datenordner gespeichert und bei Updates beibehalten.</div>
+    </div></details>
+    <h2>Abrufe heute</h2>
+    <div class="karte" id="nutzung"></div>
+    <h2>Diagnose</h2>
+    <div class="zeile"><button class="btn" id="protokoll">Protokoll anzeigen</button><button class="btn" id="statusneu">Aktualisieren</button></div>
+    <div class="hinweis" id="ordner" style="margin-top:8px;word-break:break-all"></div>
+  </section>
+  </div>
+</aside>
+
+<main id="kartebox">
+  <div id="karte"></div>
+  <div id="fortschritt">
+    <div class="fx" id="fx-netz" style="display:none"><div class="tx"><strong>Gebiet wird vorbereitet</strong><span id="fxn-p"></span></div><div class="bar"><i id="fxn-bar"></i></div><div class="sub" id="fxn-sub"></div></div>
+    <div class="fx plan" id="fx-plan" style="display:none"><div class="tx"><strong id="fxp-t">Touren werden geplant</strong><span id="fxp-p"></span></div><div class="bar"><i id="fxp-bar"></i></div><div class="sub" id="fxp-sub"></div></div>
+  </div>
+  <div id="ctx"></div>
+  <div id="modus" class="kw"></div>
+  <div id="wetter" class="kw"></div>
+  <div id="anstieg" class="kw"></div>
+  <div id="profil" class="kw"></div>
+  <div id="ebenen" class="kw">
+    <div class="kt">Karte</div>
+    <label><input type="checkbox" id="e-an"> Anstiege</label>
+    <label><input type="checkbox" id="e-bs"> Baustellen &amp; Sperrungen</label>
+    <label><input type="checkbox" id="e-relief"> Relief</label>
+    <select id="e-stil"></select>
+    <div class="leg"><span><i style="background:#f2b705"></i>leicht</span><span><i style="background:#ee6a1f"></i>mittel</span><span><i style="background:#c0182c"></i>schwer</span></div>
+  </div>
+  <div class="tip" id="tip"></div>
+</main>
+</div>
+<script src="/lib/leaflet.js"></script>
+<script>
+"use strict";
+(() => {
+// ---------------------------------------------------------------- Grundlagen
+const $ = (s, el = document) => el.querySelector(s), $$ = (s, el = document) => [...el.querySelectorAll(s)];
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
+const zahl = (v, d = 0) => Number(v).toLocaleString("de-DE", {minimumFractionDigits: d, maximumFractionDigits: d});
+const km = m => m >= 1000 ? zahl(m / 1000, m < 10000 ? 1 : 0) + " km" : zahl(m) + " m";
+const dauer = h => { const m = Math.round(h * 60); return Math.floor(m / 60) + ":" + String(m % 60).padStart(2, "0") + " h"; };
+const hav = (a, b) => { const r = Math.PI / 180, dl = (b[1] - a[1]) * r, dk = (b[0] - a[0]) * r;
+  const x = Math.sin(dl / 2) ** 2 + Math.cos(a[1] * r) * Math.cos(b[1] * r) * Math.sin(dk / 2) ** 2; return 12742000 * Math.asin(Math.sqrt(x)); };
+const ROUTENFARBEN = ["#1d4ed8", "#7c3aed", "#0e7490", "#be185d", "#15803d", "#c2410c"];
+const KAT = {leicht: "#f2b705", mittel: "#ee6a1f", schwer: "#c0182c"};
+const KATNAME = {leicht: "leicht", mittel: "mittel", schwer: "schwer"};
+const BELAG = {"0": ["Asphalt", "#64748b"], "1": ["Pflaster/rau", "#a16207"], "2": ["Schotter", "#92400e"], "3": ["ungeeignet", "#b91c1c"]};
+const POIART = {cafe: ["C", "Café"], ice_cream: ["E", "Eis"], biergarten: ["B", "Biergarten"], drinking_water: ["W", "Trinkwasser"], fuel: ["T", "Tankstelle"], baeckerei: ["B", "Bäckerei"]};
+function farbeSteigung(g) { return g < 2 ? "#9fd36b" : g < 4 ? "#f6d32d" : g < 6 ? "#f5a623" : g < 8 ? "#ef6c1a" : g < 10 ? "#d7261e" : g < 13 ? "#99121f" : "#3d0a10"; }
+
+async function api(pfad, opt = {}) {
+  const init = {method: opt.method || (opt.body !== undefined ? "POST" : "GET"), headers: {}};
+  if (opt.body !== undefined) { init.body = JSON.stringify(opt.body); init.headers["Content-Type"] = "application/json"; }
+  if (init.method !== "GET") init.headers["X-Planer"] = "1";
+  let r;
+  try { r = await fetch(pfad, init); } catch (e) { throw new Error("Helfer nicht erreichbar. Läuft der Rennradplaner noch?"); }
+  const typ = r.headers.get("Content-Type") || "";
+  const d = typ.includes("json") ? await r.json().catch(() => null) : await r.text();
+  if (!r.ok) throw new Error((d && d.fehler) || (typeof d === "string" && d) || "HTTP " + r.status);
+  return d;
+}
+function logSeite(text) { api("/api/log", {body: {text}}).catch(() => {}); }
+window.addEventListener("error", e => logSeite("JS-Fehler: " + e.message + " @" + (e.lineno || "")));
+window.addEventListener("unhandledrejection", e => logSeite("JS-Promise: " + (e.reason && e.reason.message || e.reason)));
+
+// ---------------------------------------------------------------- Zustand
+const STD = {art: "rund", start: null, ziel: null, via: [], km: 80, hm: 800, modus: "strasse", intens: "normal", form: "auto", richtung: null,
+  wind: false, haupt: "meiden", doppelt: "meiden", sperrungen: true, neu: false, bergab_gross: false, tol_km: 8, tol_hm: 100, varianten: 3, tempo: "",
+  pflicht: [], ohne: [], stil: "streets-v2-light", relief: false, zeigAn: true, zeigBs: true,
+  kat: {leicht: true, mittel: true, schwer: true}, fLen: 0, fAvg: 0, fAus: true, fNeu: false, sort: "avg", fAnzahl: 10, radius: 0, ansicht: null};
+const S = {e: structuredClone(STD), zonen: [], plan: [], gespeichert: [], an: [], anId: {}, status: null, selRoute: null, selAn: null,
+  klickModus: null, job: null, mtOk: null, fahrten: []};
+let speichernT = 0;
+function speichern() { clearTimeout(speichernT); speichernT = setTimeout(() => api("/api/store/einstellungen4", {method: "PUT", body: S.e}).catch(() => {}), 400); }
+function routenSpeichern() { api("/api/store/routen4", {method: "PUT", body: S.gespeichert.map(r => ({...r, layer: undefined}))}).catch(e => meldung("planmeldung", "Speichern fehlgeschlagen: " + e.message, "fehl")); }
+function zonenSpeichern() { api("/api/store/sperren4", {method: "PUT", body: S.zonen}).catch(() => {}); }
+function meldung(id, text, art = "") { const el = $("#" + id); if (el) el.innerHTML = text ? `<div class="meldung ${art}">${text}</div>` : ""; }
+
+// ---------------------------------------------------------------- Karte
+const map = L.map("karte", {zoomControl: false, preferCanvas: false, minZoom: 6, maxZoom: 18, worldCopyJump: false}).setView([52.2, 8.1], 11);
+L.control.zoom({position: "topleft"}).addTo(map);
+L.control.scale({imperial: false, position: "bottomleft"}).addTo(map);
+map.createPane("relief").style.zIndex = 250;
+map.createPane("fahrtenP").style.zIndex = 380;
+map.createPane("anstiegP").style.zIndex = 410;
+map.createPane("routeP").style.zIndex = 420;
+map.createPane("oben").style.zIndex = 640;
+const rAn = L.canvas({pane: "anstiegP", padding: 0.3, tolerance: 6});
+const rRoute = L.canvas({pane: "routeP", padding: 0.3, tolerance: 4});
+const rFahrt = L.canvas({pane: "fahrtenP", padding: 0.3});
+const STILE = [["streets-v2-light", "Straßen hell (empfohlen)"], ["streets-v4-light", "Straßen hell, neue Version"], ["streets-v2", "Straßen farbig"], ["dataviz-light", "Minimal hell"], ["topo-v2", "Topografisch"],
+  ["outdoor-v2", "Outdoor (mit Wegenetz)"], ["hybrid", "Satellit"], ["carto", "Hell ohne Schlüssel (CARTO)"]];
+$("#e-stil").innerHTML = STILE.map(([v, n]) => `<option value="${v}">${n}</option>`).join("");
+let basis = null, relief = null, kachelFehler = 0;
+function basisSetzen() {
+  if (basis) map.removeLayer(basis);
+  let stil = S.mtErsatz && S.e.stil === S.mtGeprueft ? S.mtErsatz : S.e.stil;
+  if (stil !== "carto" && S.mtOk === false) stil = "carto";
+  if (stil === "carto") {
+    basis = L.tileLayer("https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png",
+      {subdomains: "abcd", maxZoom: 19, attribution: "© OpenStreetMap-Mitwirkende © CARTO"});
+  } else {
+    const ext = stil === "hybrid" ? "jpg" : "png";
+    basis = L.tileLayer(`/api/mt/maps/${stil}/{z}/{x}/{y}.${ext}`, {tileSize: 512, zoomOffset: -1, maxZoom: 19,
+      attribution: "© MapTiler © OpenStreetMap-Mitwirkende"});
+    // Nur umschalten, wenn wirklich gar nichts laedt (einzelne Aussetzer duerfen die Karte nicht dauerhaft wechseln)
+    let gut = 0, schlecht = 0;
+    basis.on("tileload", () => gut++);
+    basis.on("tileerror", () => { if (++schlecht === 8 && gut === 0) mtPruefen(true); });
+  }
+  basis.addTo(map);
+  reliefSetzen();
+}
+async function mtPruefen(neu) {
+  try { const m = await api(`/api/maptiler?stil=${encodeURIComponent(S.e.stil === "carto" ? "streets-v2-light" : S.e.stil)}${neu ? "&neu=1" : ""}`);
+    S.mtOk = m.ok; S.mtMeldung = m.meldung; S.mtSchluessel = m.schluessel; S.mtErsatz = m.ersatz || null; S.mtGeprueft = m.stil; }
+  catch (x) { S.mtOk = false; S.mtMeldung = x.message; }
+  if (S.mtOk === false) meldungKarte("MapTiler-Karte nicht verfügbar, Ersatzkarte aktiv. Ursache unter System.", 7000);
+  basisSetzen();
+  if ($("#t-system").classList.contains("an")) zugangZeigen();
+}
+function reliefSetzen() {
+  if (relief) { map.removeLayer(relief); relief = null; }
+  if (!S.e.relief || S.mtOk === false || S.e.stil === "hybrid") return;
+  relief = L.tileLayer("/api/mt/tiles/hillshade/{z}/{x}/{y}.webp", {pane: "relief", opacity: 0.32, maxNativeZoom: 12, maxZoom: 19});
+  let f = 0; relief.on("tileerror", () => { if (++f === 6) { map.removeLayer(relief); relief = null; meldungKarte("Relief-Kacheln nicht verfügbar."); } });
+  relief.addTo(map);
+}
+let mkT = 0;
+function meldungKarte(t, ms = 5000) { const el = $("#modus"); el.textContent = t; el.style.display = "block"; clearTimeout(mkT); mkT = setTimeout(() => { if (!S.klickModus) el.style.display = "none"; }, ms); }
+
+function pinIcon(farbe, text) { return L.divIcon({className: "", html: `<div class="pin" style="background:${farbe}"><span>${text}</span></div>`, iconSize: [26, 26], iconAnchor: [13, 30]}); }
+const lgMarker = L.layerGroup().addTo(map), lgZonen = L.layerGroup().addTo(map), lgAn = L.layerGroup().addTo(map), lgRouten = L.layerGroup().addTo(map),
+  lgPoi = L.layerGroup().addTo(map), lgBs = L.layerGroup().addTo(map), lgFahrten = L.layerGroup().addTo(map), lgHover = L.layerGroup().addTo(map);
+const hoverPunkt = L.circleMarker([0, 0], {radius: 7, color: "#fff", weight: 3, fillColor: "#111827", fillOpacity: 1, pane: "oben"});
+
+function markerZeichnen() {
+  lgMarker.clearLayers();
+  const e = S.e;
+  if (e.start) L.marker([e.start.lat, e.start.lon], {icon: pinIcon("#15803d", "S"), draggable: true, zIndexOffset: 1000}).addTo(lgMarker)
+    .on("dragend", ev => { const p = ev.target.getLatLng(); ortSetzen("start", p.lat, p.lng); });
+  if (e.art === "strecke" && e.ziel) L.marker([e.ziel.lat, e.ziel.lon], {icon: pinIcon("#b91c1c", "Z"), draggable: true, zIndexOffset: 1000}).addTo(lgMarker)
+    .on("dragend", ev => { const p = ev.target.getLatLng(); ortSetzen("ziel", p.lat, p.lng); });
+  e.via.forEach((v, i) => L.marker([v.lat, v.lon], {icon: pinIcon("#0b63ce", i + 1), draggable: true}).addTo(lgMarker)
+    .on("dragend", ev => { const p = ev.target.getLatLng(); v.lat = p.lat; v.lon = p.lng; speichern(); viaZeichnen(); }));
+}
+function zonenZeichnen() {
+  lgZonen.clearLayers();
+  S.zonen.forEach((z, i) => L.circle([z.lat, z.lon], {radius: z.r, color: "#b91c1c", weight: 2, dashArray: "4 4", fillColor: "#b91c1c", fillOpacity: 0.12})
+    .addTo(lgZonen).bindTooltip("Eigene Sperre " + (i + 1) + " (" + z.r + " m)"));
+  $("#zonenchips").innerHTML = S.zonen.length ? S.zonen.map((z, i) => `<span class="chip">Sperre ${i + 1} · ${z.r} m<button data-i="${i}" title="Entfernen">×</button></span>`).join("") : '<span class="mini">keine</span>';
+}
+$("#zonenchips").addEventListener("click", ev => { const b = ev.target.closest("button[data-i]"); if (!b) return; S.zonen.splice(+b.dataset.i, 1); zonenSpeichern(); zonenZeichnen(); });
+
+// Kontextmenue (Rechtsklick): eigenes, kontraststarkes Menue statt Leaflet-Popup
+const ctx = $("#ctx");
+map.on("contextmenu", ev => {
+  const p = ev.latlng;
+  const opt = [["start", "Start hier", "#2f7d4f", "S"], ...(S.e.art === "strecke" ? [["ziel", "Ziel hier", "#b4262a", "Z"]] : []),
+    ["via", "Wegpunkt hinzufügen", "#1f5fbf", "+"], ["zone", "Hier sperren (150 m)", "#6b7280", "×"], ["diag", "Anstieg hier prüfen", "#a76200", "?"], ["sv", "Straßenansicht öffnen", "#374151", "◉"]];
+  ctx.innerHTML = `<div class="ko">${zahl(p.lat, 5)} · ${zahl(p.lng, 5)}</div>` + opt.map(([k, t, f, z]) => `<button data-k="${k}"><i style="background:${f}">${z}</i>${t}</button>`).join("");
+  const box = $("#kartebox").getBoundingClientRect(), x = ev.containerPoint.x, y = ev.containerPoint.y;
+  ctx.style.display = "block";
+  ctx.style.left = Math.min(x, box.width - ctx.offsetWidth - 8) + "px";
+  ctx.style.top = Math.min(y, box.height - ctx.offsetHeight - 8) + "px";
+  ctx.dataset.lat = p.lat; ctx.dataset.lng = p.lng;
+  ctx.querySelector("button").focus();
+});
+ctx.addEventListener("click", ev => { const b = ev.target.closest("button"); if (!b) return; ctx.style.display = "none"; klickAktion(b.dataset.k, L.latLng(+ctx.dataset.lat, +ctx.dataset.lng)); });
+["click", "movestart", "zoomstart"].forEach(e => map.on(e, () => { ctx.style.display = "none"; }));
+document.addEventListener("mousedown", ev => { if (!ctx.contains(ev.target)) ctx.style.display = "none"; });
+function klickAktion(k, p) {
+  if (k === "start" || k === "ziel") ortSetzen(k, p.lat, p.lng);
+  else if (k === "via") { if (S.e.via.length >= 8) return meldungKarte("Höchstens 8 Wegpunkte."); S.e.via.push({lat: p.lat, lon: p.lng}); speichern(); viaZeichnen(); }
+  else if (k === "zone") { S.zonen.push({lat: +p.lat.toFixed(6), lon: +p.lng.toFixed(6), r: 150}); zonenSpeichern(); zonenZeichnen(); }
+  else if (k === "diag") diagnoseZeigen(p);
+  else if (k === "sv") window.open(`https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${p.lat.toFixed(6)},${p.lng.toFixed(6)}`, "_blank", "noopener");
+}
+async function diagnoseZeigen(p) {
+  const el = $("#anstieg");
+  el.innerHTML = `<div class="ak-kopf"><button class="zu" title="Schließen">×</button><h3>Anstieg prüfen</h3><div class="unter">${zahl(p.lat, 5)} · ${zahl(p.lng, 5)}</div></div><div class="ak-in" id="diag"><pre>Wird geprüft … (bis zu einer Minute, Höhendaten werden neu gemessen)</pre>
+    <div class="zeile" style="margin-top:10px"><button class="btn" id="diagkopie">Text kopieren</button></div></div>`;
+  el.style.display = "block"; $(".zu", el).onclick = anstiegSchliessen;
+  let t; try { t = (await api(`/api/diagnose?lat=${p.lat}&lon=${p.lng}`)).text; } catch (x) { t = "Fehler: " + x.message; }
+  $("#diag pre").textContent = t;
+  $("#diagkopie").onclick = () => navigator.clipboard && navigator.clipboard.writeText(t);
+}
+function klickModusSetzen(k, text) {
+  S.klickModus = k;
+  const el = $("#modus");
+  if (k) { el.innerHTML = esc(text) + ' <button class="btn klein" id="modusab" style="margin-left:8px">Abbrechen</button>'; el.style.display = "block";
+    $("#modusab").onclick = () => klickModusSetzen(null); map.getContainer().style.cursor = "crosshair"; }
+  else { el.style.display = "none"; map.getContainer().style.cursor = ""; }
+}
+map.on("click", ev => { if (!S.klickModus) return; const k = S.klickModus; klickModusSetzen(null); klickAktion(k, ev.latlng); });
+document.addEventListener("keydown", ev => { if (ev.key === "Escape") { klickModusSetzen(null); anstiegSchliessen(); ctx.style.display = "none"; } });
+// ---------------------------------------------------------------- Einstellungen <-> Oberflaeche
+function segBinden(id, feld, nach) {
+  const el = $("#" + id);
+  el.addEventListener("click", ev => { const b = ev.target.closest("button[data-v]"); if (!b) return; S.e[feld] = b.dataset.v; segZeigen(id, feld); speichern(); nach && nach(); });
+}
+function segZeigen(id, feld) { $$("#" + id + " button").forEach(b => b.classList.toggle("an", b.dataset.v === String(S.e[feld]))); }
+segBinden("s-art", "art", () => { $("#zielzeile").style.display = S.e.art === "strecke" ? "flex" : "none"; markerZeichnen(); });
+segBinden("s-modus", "modus", () => { anstiegeLaden(); });
+segBinden("s-intens", "intens");
+segBinden("s-form", "form");
+segBinden("s-haupt", "haupt");
+segBinden("s-doppelt", "doppelt");
+segBinden("s-sort", "sort", () => anstiegeListe());
+const RICHT = [["auto", null], ["N", 0], ["NO", 45], ["O", 90], ["SO", 135], ["S", 180], ["SW", 225], ["W", 270], ["NW", 315]];
+$("#kompass").innerHTML = RICHT.map(([t, w]) => `<button data-w="${w}" title="${w === null ? "Richtung frei wählen lassen" : "Grob Richtung " + t}">${t === "auto" ? "frei" : t}</button>`).join("");
+$("#kompass").addEventListener("click", ev => { const b = ev.target.closest("button"); if (!b) return; S.e.richtung = b.dataset.w === "null" ? null : +b.dataset.w; kompassZeigen(); speichern(); });
+function kompassZeigen() { $$("#kompass button").forEach(b => b.classList.toggle("an", String(S.e.richtung) === b.dataset.w)); }
+function reglerBinden(n, feld, min, max) {
+  const r = $("#" + n + "-r"), z = $("#" + n + "-n");
+  const setz = v => { v = Math.max(min, Math.min(max, Math.round(+v || 0))); S.e[feld] = v; r.value = v; z.value = v; reglerText(); speichern(); };
+  r.addEventListener("input", () => setz(r.value)); z.addEventListener("change", () => setz(z.value));
+}
+reglerBinden("km", "km", 10, 300); reglerBinden("hm", "hm", 0, 5000);
+function reglerText() {
+  $("#km-w").textContent = S.e.km + " km";
+  const q = S.e.hm / S.e.km;
+  $("#hm-w").textContent = S.e.hm + " hm · " + zahl(q, 1) + " hm/km " + (q < 4 ? "flach" : q < 8 ? "wellig" : q < 13 ? "hügelig" : "bergig");
+}
+const VORLAGEN = [["Feierabend", 50, 400], ["Wellig", 80, 800], ["Hügelig", 100, 1300], ["Lang & flach", 140, 600], ["Bergtag", 120, 1800]];
+$("#vorlagen").innerHTML = VORLAGEN.map(([n, k, h], i) => `<button class="btn klein" data-i="${i}">${n} <b>${k} km · ${h} hm</b></button>`).join("");
+$("#vorlagen").addEventListener("click", ev => { const b = ev.target.closest("button"); if (!b) return; const v = VORLAGEN[+b.dataset.i]; S.e.km = v[1]; S.e.hm = v[2]; formularZeigen(); speichern(); });
+function checkBinden(id, feld, nach) { const c = $("#" + id); c.addEventListener("change", () => { S.e[feld] = c.checked; speichern(); nach && nach(); }); }
+checkBinden("c-wind", "wind", windInfo); checkBinden("c-sperr", "sperrungen"); checkBinden("c-neu", "neu"); checkBinden("c-bergab", "bergab_gross");
+checkBinden("e-an", "zeigAn", anstiegeZeichnen); checkBinden("e-bs", "zeigBs", baustellenLaden); checkBinden("e-relief", "relief", reliefSetzen);
+checkBinden("f-aus", "fAus", anstiegeListe); checkBinden("f-neu", "fNeu", anstiegeZeichnen);
+function selBinden(id, feld, num, nach) { const s = $("#" + id); s.addEventListener("change", () => { S.e[feld] = num ? +s.value : s.value; speichern(); nach && nach(); }); }
+selBinden("tolkm", "tol_km", 1); selBinden("tolhm", "tol_hm", 1); selBinden("varianten", "varianten", 1);
+selBinden("f-len", "fLen", 1, anstiegeZeichnen); selBinden("f-avg", "fAvg", 1, anstiegeZeichnen); selBinden("fanzahl", "fAnzahl", 1); selBinden("radius", "radius", 1);
+$("#e-stil").addEventListener("change", () => { S.e.stil = $("#e-stil").value; speichern(); if (S.e.stil === "carto") basisSetzen(); else mtPruefen(true); });
+$("#tempo").addEventListener("change", () => { const v = parseFloat(String($("#tempo").value).replace(",", ".")); S.e.tempo = v >= 10 && v <= 50 ? v : ""; $("#tempo").value = S.e.tempo; speichern(); });
+$("#katfilter").addEventListener("click", ev => { const b = ev.target.closest("[data-k]"); if (!b) return; S.e.kat[b.dataset.k] = !S.e.kat[b.dataset.k]; katZeigen(); speichern(); anstiegeZeichnen(); });
+function katZeigen() { $("#katfilter").innerHTML = Object.keys(KAT).map(k => `<span class="chip k" data-k="${k}" style="${S.e.kat[k] ? `background:${KAT[k]};color:#fff;border-color:${KAT[k]}` : ""}">${KATNAME[k]}</span>`).join(""); }
+
+function formularZeigen() {
+  const e = S.e;
+  ["s-art:art", "s-modus:modus", "s-intens:intens", "s-form:form", "s-haupt:haupt", "s-doppelt:doppelt", "s-sort:sort"].forEach(x => { const [a, b] = x.split(":"); segZeigen(a, b); });
+  $("#zielzeile").style.display = e.art === "strecke" ? "flex" : "none";
+  $("#km-r").value = $("#km-n").value = e.km; $("#hm-r").value = $("#hm-n").value = e.hm; reglerText();
+  $("#c-wind").checked = e.wind; $("#c-sperr").checked = e.sperrungen; $("#c-neu").checked = e.neu; $("#c-bergab").checked = e.bergab_gross;
+  $("#e-an").checked = e.zeigAn; $("#e-bs").checked = e.zeigBs; $("#e-relief").checked = e.relief; $("#e-stil").value = e.stil;
+  $("#f-aus").checked = e.fAus; $("#f-neu").checked = e.fNeu;
+  $("#tolkm").value = e.tol_km; $("#tolhm").value = e.tol_hm; $("#varianten").value = e.varianten; $("#tempo").value = e.tempo;
+  $("#f-len").value = e.fLen; $("#f-avg").value = e.fAvg; $("#fanzahl").value = e.fAnzahl; $("#radius").value = e.radius;
+  $("#startfeld").value = e.start ? e.start.name || "" : ""; $("#zielfeld").value = e.ziel ? e.ziel.name || "" : "";
+  kompassZeigen(); katZeigen(); viaZeichnen(); chipsZeigen();
+  $("#belaginfo").textContent = {strasse: "Straße und befestigte Radwege", schotter: "zusätzlich Schotter", alles: "alle Beläge"}[e.modus];
+}
+$$("#tabs button").forEach(b => b.addEventListener("click", () => {
+  $$("#tabs button").forEach(x => x.classList.toggle("an", x === b));
+  $$(".tab").forEach(t => t.classList.toggle("an", t.id === "t-" + b.dataset.tab));
+  if (b.dataset.tab === "system") statusLaden();
+  if (b.dataset.tab === "anstiege") anstiegeListe();
+}));
+
+// ---------------------------------------------------------------- Orte
+async function ortSetzen(was, lat, lon, name) {
+  S.e[was] = {lat: +lat.toFixed(6), lon: +lon.toFixed(6), name: name || zahl(lat, 4) + ", " + zahl(lon, 4)};
+  $("#" + was + "feld").value = S.e[was].name; markerZeichnen(); speichern();
+  if (was === "start") windInfo();
+  if (!name) try { const o = await api(`/api/ortsname?lat=${lat}&lon=${lon}`); if (o && o.name && S.e[was] && S.e[was].lat === +lat.toFixed(6)) { S.e[was].name = o.name; $("#" + was + "feld").value = o.name; speichern(); } } catch (e) {}
+}
+function sucheBinden(was) {
+  const f = $("#" + was + "feld"), v = $("#" + was + "vor"); let t = 0, treffer = [];
+  f.addEventListener("input", () => { clearTimeout(t); const q = f.value.trim(); if (q.length < 3) { v.style.display = "none"; return; }
+    t = setTimeout(async () => { try { const c = map.getCenter(); treffer = (await api(`/api/ort?q=${encodeURIComponent(q)}&lat=${c.lat}&lon=${c.lng}`)).orte;
+      v.innerHTML = treffer.map((o, i) => `<div data-i="${i}">${esc(o.name)}</div>`).join("") || '<div class="mini">Nichts gefunden</div>'; v.style.display = "block"; } catch (e) { v.innerHTML = `<div class="mini">${esc(e.message)}</div>`; v.style.display = "block"; } }, 350); });
+  v.addEventListener("mousedown", ev => { const d = ev.target.closest("[data-i]"); if (!d) return; ev.preventDefault(); const o = treffer[+d.dataset.i]; v.style.display = "none"; ortSetzen(was, o.lat, o.lon, o.name); map.setView([o.lat, o.lon], Math.max(map.getZoom(), 12)); });
+  f.addEventListener("blur", () => setTimeout(() => v.style.display = "none", 150));
+}
+sucheBinden("start"); sucheBinden("ziel");
+$("#startkarte").onclick = () => klickModusSetzen("start", "Klicke auf die Karte, um den Start zu setzen.");
+$("#zielkarte").onclick = () => klickModusSetzen("ziel", "Klicke auf die Karte, um das Ziel zu setzen.");
+$("#viakarte").onclick = () => klickModusSetzen("via", "Klicke auf die Karte, um einen Wegpunkt zu setzen.");
+$("#startort").onclick = () => { if (!navigator.geolocation) return meldungKarte("Standort wird vom Browser nicht unterstützt.");
+  navigator.geolocation.getCurrentPosition(p => { ortSetzen("start", p.coords.latitude, p.coords.longitude); map.setView([p.coords.latitude, p.coords.longitude], 12); }, () => meldungKarte("Standort nicht verfügbar."), {timeout: 8000}); };
+function viaZeichnen() {
+  $("#viachips").innerHTML = S.e.via.map((v, i) => `<span class="chip">Wegpunkt ${i + 1}<button data-i="${i}" title="Entfernen">×</button></span>`).join("");
+  markerZeichnen();
+}
+$("#viachips").addEventListener("click", ev => { const b = ev.target.closest("button[data-i]"); if (!b) return; S.e.via.splice(+b.dataset.i, 1); speichern(); viaZeichnen(); });
+function chipsZeigen() {
+  const ch = (liste, feld) => liste.length ? liste.map(id => { const c = S.anId[id]; return `<span class="chip">${esc(c ? c.name || "Anstieg" : "Anstieg")}<button data-f="${feld}" data-id="${id}" title="Entfernen">×</button></span>`; }).join("") : '<span class="mini">keine</span>';
+  $("#pflichtchips").innerHTML = ch(S.e.pflicht, "pflicht"); $("#ohnechips").innerHTML = ch(S.e.ohne, "ohne");
+}
+["pflichtchips", "ohnechips"].forEach(id => $("#" + id).addEventListener("click", ev => { const b = ev.target.closest("button[data-id]"); if (!b) return;
+  S.e[b.dataset.f] = S.e[b.dataset.f].filter(x => x !== b.dataset.id); speichern(); chipsZeigen(); }));
+
+// ---------------------------------------------------------------- Wetter
+let wetterDaten = null;
+async function wetterLaden() {
+  const p = S.e.start || (() => { const c = map.getCenter(); return {lat: c.lat, lon: c.lng}; })();
+  try { wetterDaten = await api(`/api/wetter?lat=${p.lat.toFixed(3)}&lon=${p.lon.toFixed(3)}`); } catch (e) { $("#wetter").style.display = "none"; return; }
+  const c = wetterDaten.current || {}, h = wetterDaten.hourly || {};
+  const jetzt = Date.now(); let i0 = (h.time || []).findIndex(t => new Date(t).getTime() > jetzt - 3600e3); if (i0 < 0) i0 = 0;
+  const regen = (h.precipitation_probability || []).slice(i0, i0 + 4);
+  const pfeil = `<svg width="18" height="18" viewBox="0 0 24 24" style="transform:rotate(${(c.wind_direction_10m || 0) + 180}deg);vertical-align:-4px"><path d="M12 3l5 9h-3.5v9h-3v-9H7z" fill="currentColor"/></svg>`;
+  $("#wetter").innerHTML = `<div class="zeile"><span class="gr">${zahl(c.temperature_2m ?? 0)}°</span><span>${pfeil} ${zahl(c.wind_speed_10m ?? 0)} km/h<br><span class="mini">Böen ${zahl(c.wind_gusts_10m ?? 0)} · aus ${himmel(c.wind_direction_10m)}</span></span></div>
+    <div class="mini" style="margin-top:4px">Regenrisiko nächste 4 h: ${regen.length ? regen.map(v => v + "%").join(" · ") : "–"}</div>`;
+  $("#wetter").style.display = "block"; windInfo();
+}
+function himmel(g) { return g == null ? "–" : ["N", "NO", "O", "SO", "S", "SW", "W", "NW"][Math.round(g / 45) % 8]; }
+function windInfo() {
+  const c = wetterDaten && wetterDaten.current;
+  $("#windinfo").textContent = !S.e.wind ? "" : c ? `Aktuell ${zahl(c.wind_speed_10m)} km/h aus ${himmel(c.wind_direction_10m)}. Unter 8 km/h hat Wind keinen Einfluss.` : "Winddaten noch nicht geladen.";
+}
+// ---------------------------------------------------------------- Anstiege
+async function anstiegeLaden() {
+  formularZeigen();
+  try { const d = await api("/api/anstiege?modus=" + S.e.modus); S.an = d.anstiege || []; } catch (e) { S.an = []; }
+  S.anId = {}; S.an.forEach(c => S.anId[c.id] = c);
+  anstiegeZeichnen(); chipsZeigen();
+}
+function anFilter(c) { return S.e.kat[c.cat] && c.len >= S.e.fLen && c.avg >= S.e.fAvg && !(S.e.fNeu && c.gefahren); }
+function anGewicht() { const z = map.getZoom(); return z >= 15 ? 7 : z >= 13 ? 5.5 : z >= 11 ? 4 : 3; }
+function anstiegeZeichnen() {
+  lgAn.clearLayers();
+  if (S.e.zeigAn && map.getZoom() >= 9 && !S.selFahrt) {
+    const w = anGewicht();
+    for (const c of S.an) {
+      if (!anFilter(c)) continue;
+      const ll = c.linie.map(p => [p[1], p[0]]);
+      const sel = S.selAn === c.id;
+      L.polyline(ll, {renderer: rAn, color: "#fff", weight: w + 3, opacity: 0.9, interactive: false}).addTo(lgAn);
+      const pl = L.polyline(ll, {renderer: rAn, color: sel ? "#111827" : KAT[c.cat], weight: w, opacity: 1, lineCap: "round"}).addTo(lgAn);
+      pl.on("click", ev => { L.DomEvent.stopPropagation(ev); anstiegOeffnen(c.id); });
+      pl.on("mouseover", ev => tipZeigen(ev.originalEvent, `<b>${esc(c.name || "Anstieg")}</b><br>${km(c.len)} · ${zahl(c.avg, 1)} % · ${zahl(c.gain)} hm`));
+      pl.on("mouseout", tipAus);
+      if (map.getZoom() >= 13) { const e = ll[ll.length - 1];
+        L.circleMarker(e, {renderer: rAn, radius: 3.5, color: "#fff", weight: 2, fillColor: KAT[c.cat], fillOpacity: 1, interactive: false}).addTo(lgAn); }
+    }
+  }
+  anstiegeListe();
+}
+function tipZeigen(ev, html) { const t = $("#tip"), r = $("#kartebox").getBoundingClientRect(); t.innerHTML = html; t.style.display = "block"; t.style.left = (ev.clientX - r.left + 14) + "px"; t.style.top = (ev.clientY - r.top + 14) + "px"; }
+function tipAus() { $("#tip").style.display = "none"; }
+let listeT = 0;
+function anstiegeListe() {
+  clearTimeout(listeT);
+  listeT = setTimeout(() => {
+    if (!$("#t-anstiege").classList.contains("an")) return;
+    const b = map.getBounds();
+    let l = S.an.filter(anFilter);
+    if (S.e.fAus) l = l.filter(c => c.linie.some(p => b.contains([p[1], p[0]])));
+    const k = S.e.sort;
+    l.sort((a, b2) => (b2[k] - a[k]) || (b2.gain - a.gain));
+    $("#anzahlan").textContent = l.length + " Anstiege";
+    const st = S.status;
+    if (!S.an.length) { const lauf = st && st.job && st.job.netz.laeuft;
+      $("#anliste").innerHTML = `<div class="leer">${lauf ? "Das Gebiet wird gerade geladen. Anstiege erscheinen automatisch, sobald die erste Stufe (8 km um den Start) fertig ist, danach wächst die Liste mit jeder Stufe." : st && st.gebiet ? "Keine Anstiege für diesen Belag im Gebiet." : "Noch kein Gebiet vorbereitet. Start setzen und planen oder unter System vorbereiten."}</div>`; return; }
+    const wert = {avg: c => [zahl(c.avg, 1) + " %", "Ø-Steigung"], len: c => [km(c.len), "Länge"], gain: c => [zahl(c.gain) + " hm", "Höhenmeter"], max100: c => [zahl(c.max100, 1) + " %", "max. 100 m"]}[k];
+    $("#anliste").innerHTML = l.slice(0, 150).map(c => `<div class="ak" data-id="${c.id}"><div class="p" style="background:${KAT[c.cat]}"></div>
+      <div style="min-width:0"><div class="n">${esc(c.name || "Anstieg")}${c.gefahren ? ' <span class="mini">· gefahren</span>' : ""}</div><div class="w">${km(c.len)} · ${zahl(c.avg, 1)} % · ${zahl(c.gain)} hm · max ${zahl(c.max100, 1)} %${c.kl > 0 ? " · " + BELAG[c.kl][0] : ""}</div></div>
+      <div class="g">${wert(c)[0]}<small>${wert(c)[1]}</small></div></div>`).join("") + (l.length > 150 ? `<div class="mini">… ${l.length - 150} weitere, Filter oder Kartenausschnitt eingrenzen</div>` : "");
+  }, 120);
+}
+$("#anliste").addEventListener("click", ev => { const d = ev.target.closest("[data-id]"); if (d) anstiegOeffnen(d.dataset.id, true); });
+map.on("zoomend", () => anstiegeZeichnen());
+map.on("moveend", () => { anstiegeListe(); baustellenLaden(); S.e.ansicht = [map.getCenter().lat, map.getCenter().lng, map.getZoom()]; speichern(); });
+
+async function anstiegOeffnen(id, zoomen) {
+  let c = S.anId[id];
+  if (!c || !c.e || c.eigen === undefined) {   // Liste kommt ohne Hoehenprofil (kleiner); Details bei Bedarf nachladen und merken
+    try { const d = await api("/api/anstieg/" + id); c = c ? Object.assign(c, {e: d.e, schritt: d.schritt, eigen: d.eigen || null}) : d; } catch (e) { return meldungKarte("Anstieg nicht gefunden. Gebiet wurde eventuell neu aufgebaut."); }
+  }
+  S.selAn = id; anstiegeZeichnen();
+  if (zoomen) map.fitBounds(L.latLngBounds(c.linie.map(p => [p[1], p[0]])), {paddingTopLeft: [40, 40], paddingBottomRight: [470, 220], maxZoom: 15});
+  const belag = Object.entries(c.belag || {}).filter(([, v]) => v > 0.01).map(([k, v]) => `${BELAG[k] ? BELAG[k][0] : k} ${zahl(v * 100)} %`).join(" · ");
+  const pf = S.e.pflicht.includes(id), oh = S.e.ohne.includes(id);
+  const el = $("#anstieg");
+  const pkt = c.len * c.avg, bw = pkt >= 80000 ? "HC" : pkt >= 64000 ? "Kat. 1" : pkt >= 32000 ? "Kat. 2" : pkt >= 16000 ? "Kat. 3" : pkt >= 8000 ? "Kat. 4" : "ohne Kategorie";
+  el.innerHTML = `<div class="ak-kopf"><button class="zu" title="Schließen">×</button>
+    <div class="zeile" style="gap:6px"><span class="kat" style="background:${KAT[c.cat]}">${KATNAME[c.cat]}</span><span class="kat" style="background:rgba(255,255,255,.14)" title="Bergwertung nach Strava-Formel: Länge in m × Ø-Steigung in %">${bw}</span>${c.gefahren ? '<span class="kat" style="background:rgba(255,255,255,.14)">schon gefahren</span>' : ""}</div>
+    <h3>${esc(c.name || "Anstieg")}</h3><div class="unter">${km(c.len)} à ${zahl(c.avg, 1)} % · ${zahl(c.e[0])} → ${zahl(c.e[c.e.length - 1])} m</div></div>
+    <div class="ak-in">
+    <div class="kz" style="margin-top:0"><div><b>${zahl(c.len / 1000, 2)}<small>km</small></b>Länge</div><div><b>${zahl(c.gain)}<small>hm</small></b>Höhenmeter</div><div><b>${zahl(c.avg, 1)}<small>%</small></b>Ø-Steigung</div><div><b>${zahl(c.max100, 1)}<small>%</small></b>max. 100 m</div></div>
+    ${tdfProfil(c)}
+    <table class="tabelle" style="margin-top:8px"><tr><td>Belag</td><td>${esc(belag || c.grund || "–")}</td></tr>${c.unsicher > 0.2 ? `<tr><td>Belagsangabe</td><td>${zahl(c.unsicher * 100)} % ohne OSM-Angabe</td></tr>` : ""}
+    <tr><td>Höhendaten</td><td>${esc(c.quelle)}</td></tr></table>
+    ${eigenBlock(c.eigen)}
+    <div class="zeile" style="margin-top:12px"><button class="btn ${pf ? "aktiv" : ""}" data-a="pflicht">${pf ? "✓ Wird eingebaut" : "In Tour einbauen"}</button>
+    <button class="btn ${oh ? "aktiv" : ""}" data-a="ohne">${oh ? "✓ Ausgeschlossen" : "Ausschließen"}</button><span class="grow"></span><button class="btn icon" data-a="zoom" title="Auf Anstieg zoomen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3M11 8v6M8 11h6"/></svg></button></div></div>`;
+  el.style.display = "block";
+  $(".zu", el).onclick = anstiegSchliessen;
+  el.querySelectorAll("[data-a]").forEach(b => b.onclick = () => {
+    const a = b.dataset.a;
+    if (a === "zoom") return map.fitBounds(L.latLngBounds(c.linie.map(p => [p[1], p[0]])), {paddingTopLeft: [40, 40], paddingBottomRight: [470, 220], maxZoom: 16});
+    const ander = a === "pflicht" ? "ohne" : "pflicht";
+    S.e[ander] = S.e[ander].filter(x => x !== id);
+    S.e[a] = S.e[a].includes(id) ? S.e[a].filter(x => x !== id) : [...S.e[a], id];
+    speichern(); chipsZeigen(); anstiegOeffnen(id);
+  });
+  profilHover($("svg[data-l]", el), c, "an");
+}
+function dauerTxt(s) { s = Math.round(s); return s >= 3600 ? `${Math.floor(s / 3600)}:${String(Math.floor(s % 3600 / 60)).padStart(2, "0")} h` : `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; }
+function eigenBlock(g) {
+  if (!g) return "";
+  const pr = g.prognose, b = g.befahrungen || [];
+  if (!pr && !b.length) return "";
+  const zeilen = b.map((x, i) => `<tr><td>${i === 0 ? "<b>Bestzeit</b>" : esc(x.datum)}</td><td>${dauerTxt(x.dauer_s)} · ${zahl(x.vam)} m/h${x.watt ? " · " + x.watt + " W" : ""}${x.puls ? " · " + x.puls + " bpm" : ""}${i === 0 ? " · " + esc(x.datum) : ""}</td></tr>`).join("");
+  return `<div class="lbl" style="margin-top:12px">Deine Zeiten${g.anzahl ? ` (${g.anzahl}× gefahren)` : ""}</div><table class="tabelle">${zeilen}
+    ${pr ? `<tr><td title="Aus Steigung und deiner Steigleistung (VAM) über ${pr.n} gefahrene Anstiege geschätzt">Prognose</td><td>${dauerTxt(pr.s)} <small>(${dauerTxt(pr.von)} bis ${dauerTxt(pr.bis)})</small></td></tr>` : ""}</table>`;
+}
+function anstiegSchliessen() { $("#anstieg").style.display = "none"; if (S.selAn) { S.selAn = null; anstiegeZeichnen(); } lgHover.clearLayers(); }
+
+// Tour-de-France-Profil: Abschnitte farbig nach Steigung, Prozentwerte je Abschnitt, Kilometrierung
+function tdfProfil(c) {
+  const e = c.e, st = c.schritt || 10, n = e.length, L = (n - 1) * st;
+  const seg = L <= 1200 ? 100 : L <= 3000 ? 250 : L <= 7000 ? 500 : 1000;
+  const W = 400, H = 210, ml = 38, mr = 8, mt = 22, mb = 24;
+  let lo = Math.min(...e), hi = Math.max(...e); const sp = Math.max(30, hi - lo); lo = lo - sp * 0.15; hi = hi + sp * 0.08;
+  const X = d => ml + d / L * (W - ml - mr), Y = h => mt + (1 - (h - lo) / (hi - lo)) * (H - mt - mb);
+  const hAt = d => { const f = d / st, i = Math.min(n - 2, Math.floor(f)); return e[i] + (e[i + 1] - e[i]) * (f - i); };
+  let s = `<svg viewBox="0 0 ${W} ${H}" data-l="${L}">`;
+  // Hilfslinien
+  const stufe = sp > 300 ? 100 : sp > 120 ? 50 : sp > 50 ? 20 : 10;
+  for (let h = Math.ceil(lo / stufe) * stufe; h <= hi; h += stufe) s += `<line x1="${ml}" x2="${W - mr}" y1="${Y(h)}" y2="${Y(h)}" stroke="currentColor" stroke-opacity=".12"/><text x="${ml - 5}" y="${Y(h) + 3.5}" font-size="10" text-anchor="end" fill="currentColor" fill-opacity=".6">${h}</text>`;
+  for (let d = 0; d < L - 1; d += seg) {
+    const d2 = Math.min(L, d + seg), g = (hAt(d2) - hAt(d)) / (d2 - d) * 100;
+    const pts = []; for (let x = d; x <= d2 + 0.01; x += st) pts.push([X(x), Y(hAt(Math.min(x, L)))]);
+    if (pts[pts.length - 1][0] < X(d2) - 0.1) pts.push([X(d2), Y(hAt(d2))]);
+    s += `<path d="M${X(d)},${Y(lo)} L${pts.map(p => p[0].toFixed(1) + "," + p[1].toFixed(1)).join(" L")} L${X(d2)},${Y(lo)} Z" fill="${farbeSteigung(g)}" stroke="#fff" stroke-width=".8"/>`;
+    const bx = (X(d) + X(d2)) / 2, by = Math.min(...pts.map(p => p[1]));
+    if (X(d2) - X(d) >= 24) s += `<text x="${bx}" y="${by - 5}" font-size="12" font-weight="700" font-family="Barlow C, Arial Narrow, sans-serif" text-anchor="middle" fill="currentColor">${zahl(g, 1)}</text>`;
+  }
+  s += `<path d="M${e.map((h, i) => X(i * st).toFixed(1) + "," + Y(h).toFixed(1)).join(" L")}" fill="none" stroke="currentColor" stroke-opacity=".85" stroke-width="1.4"/>`;
+  const kt = L > 4000 ? 1000 : L > 1500 ? 500 : 250;
+  for (let d = 0; d <= L + 1; d += kt) s += `<text x="${X(d)}" y="${H - 8}" font-size="10" text-anchor="middle" fill="currentColor" fill-opacity=".7">${kt >= 1000 ? zahl(d / 1000) + " km" : zahl(d / 1000, 2).replace(/0$/, "")}</text>`;
+  s += `<line class="hl" x1="0" x2="0" y1="${mt}" y2="${H - mb}" stroke="#111827" stroke-dasharray="3 3" style="display:none"/><g class="hx" style="display:none"><rect rx="5" width="150" height="20" fill="#12233d"/><text x="7" y="14" font-size="11" fill="#fff"></text></g></svg>`;
+  s += `<div class="leg" style="flex-wrap:wrap">${[[0, "< 2 %"], [2, "2–4"], [4, "4–6"], [6, "6–8"], [8, "8–10"], [10, "10–13"], [13, "> 13 %"]].map(([g, t]) => `<span><i style="background:${farbeSteigung(g + 0.1)};height:8px;width:12px"></i>${t}</span>`).join("")}</div>`;
+  return s;
+}
+// Profil-Hover fuer Anstieg ("an") oder Route ("ro"): Linie im Profil, Punkt auf der Karte
+function profilHover(svg, obj, art) {
+  if (!svg) return;
+  const vb = svg.viewBox.baseVal, L = +svg.dataset.l, ml = art === "an" ? 38 : 40, mr = art === "an" ? 8 : 40;
+  const linie = obj.linie, cum = [0]; for (let i = 1; i < linie.length; i++) cum.push(cum[i - 1] + hav(linie[i - 1], linie[i]));
+  const skal = cum[cum.length - 1] / L || 1;
+  const e = art === "an" ? obj.e : obj.profil, st = (art === "an" ? obj.schritt : obj.schritt) || 20;
+  const hl = svg.querySelector(".hl"), hx = svg.querySelector(".hx");
+  svg.addEventListener("mousemove", ev => {
+    const r = svg.getBoundingClientRect(), x = (ev.clientX - r.left) / r.width * vb.width;
+    const d = Math.max(0, Math.min(L, (x - ml) / (vb.width - ml - mr) * L));
+    const i = Math.min(e.length - 1, Math.round(d / st)), j = Math.min(e.length - 1, i + Math.max(1, Math.round(100 / st)));
+    const g = j > i ? (e[j] - e[i]) / ((j - i) * st) * 100 : 0;
+    hl.setAttribute("x1", ml + d / L * (vb.width - ml - mr)); hl.setAttribute("x2", hl.getAttribute("x1")); hl.style.display = "";
+    const tx = Math.min(vb.width - 154, Math.max(ml, +hl.getAttribute("x1") + 6));
+    hx.setAttribute("transform", `translate(${tx},${art === "an" ? 2 : 0})`); hx.style.display = "";
+    hx.querySelector("text").textContent = `${km(d)} · ${zahl(e[i])} m · ${zahl(g, 1)} %`;
+    const ziel = d * skal; let k = 1; while (k < cum.length - 1 && cum[k] < ziel) k++;
+    const f = cum[k] > cum[k - 1] ? (ziel - cum[k - 1]) / (cum[k] - cum[k - 1]) : 0;
+    const p = [linie[k - 1][1] + (linie[k][1] - linie[k - 1][1]) * f, linie[k - 1][0] + (linie[k][0] - linie[k - 1][0]) * f];
+    hoverPunkt.setLatLng(p); if (!lgHover.hasLayer(hoverPunkt)) hoverPunkt.addTo(lgHover);
+  });
+  svg.addEventListener("mouseleave", () => { hl.style.display = "none"; hx.style.display = "none"; lgHover.clearLayers(); });
+}
+// ---------------------------------------------------------------- Routen
+let rid = Date.now();
+function routeNeu(daten, i) {
+  const kurz = o => { const n = (o && o.name || "").split(",")[0].trim(); return n && !/^[\d\s.,-]+$/.test(n) ? n : "Start"; };
+  const ziel = S.e.art === "strecke" && S.e.ziel ? " → " + kurz(S.e.ziel).replace(/^Start$/, "Ziel") : "";
+  return {id: "r" + (rid++), name: `${kurz(S.e.start)}${ziel} · ${zahl(daten.km, 1)} km · ${zahl(daten.hm)} hm`, farbe: ROUTENFARBEN[i % ROUTENFARBEN.length],
+    sichtbar: true, erstellt: new Date().toISOString().slice(0, 16).replace("T", " "), d: daten};
+}
+const alleRouten = () => [...S.plan, ...S.gespeichert];
+function routenZeichnen() {
+  lgRouten.clearLayers();
+  const liste = alleRouten().filter(r => r.sichtbar);
+  liste.sort((a, b) => (a.id === S.selRoute) - (b.id === S.selRoute));
+  for (const r of liste) {
+    const ll = r.d.linie.map(p => [p[1], p[0]]), sel = r.id === S.selRoute;
+    L.polyline(ll, {renderer: rRoute, color: "#fff", weight: sel ? 10 : 7, opacity: 0.95, interactive: false}).addTo(lgRouten);
+    L.polyline(ll, {renderer: rRoute, color: r.farbe, weight: sel ? 6 : 4, opacity: sel ? 1 : 0.75}).addTo(lgRouten)
+      .on("click", ev => { L.DomEvent.stopPropagation(ev); routeWaehlen(r.id); });
+    if (sel) {   // Richtungspfeile alle ~5 km
+      let acc = 0;
+      for (let i = 1; i < r.d.linie.length; i++) { acc += hav(r.d.linie[i - 1], r.d.linie[i]);
+        if (acc >= 5000) { acc = 0; const a = r.d.linie[i - 1], b = r.d.linie[i];
+          const w = Math.atan2((b[0] - a[0]) * Math.cos(a[1] * Math.PI / 180), b[1] - a[1]) * 180 / Math.PI;
+          L.marker([b[1], b[0]], {interactive: false, icon: L.divIcon({className: "", iconSize: [14, 14], iconAnchor: [7, 7],
+            html: `<svg width="14" height="14" viewBox="0 0 14 14" style="transform:rotate(${w}deg)"><path d="M7 1l5 11-5-3-5 3z" fill="${r.farbe}" stroke="#fff" stroke-width="1.5"/></svg>`})}).addTo(lgRouten); } }
+    }
+  }
+  poiZeichnen();
+}
+function poiZeichnen() {
+  lgPoi.clearLayers();
+  const r = alleRouten().find(x => x.id === S.selRoute);
+  if (!r || !r.sichtbar) return;           // ausgeblendete Route: auch keine POIs
+  for (const p of r.d.poi || []) {
+    const [k, n] = POIART[p.art] || ["?", p.art];
+    L.marker([p.lat, p.lon], {icon: L.divIcon({className: "", html: `<div class="poi">${k}</div>`, iconSize: [22, 22], iconAnchor: [11, 11]})})
+      .bindPopup(`<b>${esc(p.name || n)}</b><br>${n} · bei km ${zahl(p.km, 1)}${p.zeiten ? "<br><span class='mini'>" + esc(p.zeiten) + "</span>" : ""}`).addTo(lgPoi);
+  }
+}
+function spark(d, farbe) {
+  const e = d.profil || []; if (e.length < 2) return "";
+  const n = Math.min(160, e.length), lo = Math.min(...e), hi = Math.max(...e), sp = Math.max(30, hi - lo);
+  const pts = Array.from({length: n}, (_, i) => { const v = e[Math.round(i / (n - 1) * (e.length - 1))]; return [(i / (n - 1) * 300).toFixed(1), (32 - (v - lo) / sp * 28).toFixed(1)]; });
+  return `<svg class="spark" viewBox="0 0 300 34" preserveAspectRatio="none"><path d="M0,34 L${pts.map(p => p.join(",")).join(" L")} L300,34Z" fill="${farbe}" fill-opacity=".14"/><path d="M${pts.map(p => p.join(",")).join(" L")}" fill="none" stroke="${farbe}" stroke-width="1.6" vector-effect="non-scaling-stroke"/></svg>`;
+}
+function routeKarte(r, gesp, nr) {
+  const d = r.d, belag = Object.entries(d.belag || {}).sort();
+  return `<div class="rk ${r.id === S.selRoute ? "sel" : ""} ${r.sichtbar ? "" : "aus"}" data-id="${r.id}"><div class="farbe" style="background:${r.farbe}"></div>
+    <div class="t"><span class="n" title="${esc(r.name)}"><small>${gesp ? esc(r.erstellt || "gespeichert") : "Vorschlag " + nr}</small>${esc(r.name)}</span>
+      <button class="btn icon" data-a="sicht" title="${r.sichtbar ? "Auf der Karte ausblenden" : "Auf der Karte zeigen"}">${r.sichtbar ? AUGE : AUGE_ZU}</button>
+      ${gesp ? "" : `<button class="btn icon" data-a="save" title="Speichern">${DISK}</button>`}
+      <button class="btn icon" data-a="gpx" title="GPX herunterladen">${DL}</button>
+      <button class="btn icon" data-a="rw" title="An Ride with GPS senden">${RW}</button>
+      <button class="btn icon" data-a="weg" title="${gesp ? "Löschen" : "Aus der Liste entfernen"}">${X}</button></div>
+    <div class="kz"><div><b>${zahl(d.km, 1)}<small>km</small></b>Distanz</div><div><b>${zahl(d.hm)}<small>hm</small></b>Aufstieg</div><div><b>${dauer(d.zeit_h).replace(" h", "")}<small>h</small></b>bei ${zahl(d.tempo, 1)} km/h</div><div><b>${(d.anstiege || []).length}</b>Anstiege</div></div>
+    ${spark(d, r.farbe)}
+    <div class="balken" title="Belag">${belag.map(([k, v]) => `<i style="width:${v * 100}%;background:${BELAG[k] ? BELAG[k][1] : "#999"}"></i>`).join("")}</div>
+    <div class="mini" style="margin-top:5px">${[d.doppelt > 0.5 ? `${zahl(d.doppelt, 1)} % doppelt` : "nichts doppelt", d.wende ? `${d.wende} Wende(n)` : "keine Wende",
+      d.sperrung_m ? `<span style="color:var(--bad)">${km(d.sperrung_m)} durch Sperrung</span>` : "", d.gefahren ? `${zahl(d.gefahren * 100)} % schon gefahren` : "",
+      d.wind != null ? (d.wind > 0.05 ? "Gegenwind eher heimwärts" : d.wind < -0.05 ? "Gegenwind eher hinaus" : "Wind ausgeglichen") : ""].filter(Boolean).join(" · ")}</div></div>`;
+}
+const AUGE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+const AUGE_ZU = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3l18 18M10.6 10.6a2 2 0 0 0 2.8 2.8M9.9 5.1A10.5 10.5 0 0 1 12 5c7 0 11 7 11 7a18 18 0 0 1-3.2 3.9M6.6 6.6A18 18 0 0 0 1 12s4 7 11 7a10 10 0 0 0 5.4-1.6"/></svg>';
+const DISK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><path d="M17 21v-8H7v8M7 3v5h8"/></svg>';
+const DL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>';
+const RW = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 12a8 8 0 0 1 14-5.3M20 12a8 8 0 0 1-14 5.3"/><path d="M18 3v4h-4M6 21v-4h4"/></svg>';
+const X = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6 6 18"/></svg>';
+function listenZeigen() {
+  $("#ergebnisse").innerHTML = S.plan.length ? `<h2 style="margin-top:6px">Vorschläge</h2>` + S.plan.map((r, i) => routeKarte(r, false, i + 1)).join("") : "";
+  $("#gespeichert").innerHTML = S.gespeichert.length ? S.gespeichert.map(r => routeKarte(r, true)).join("") : '<div class="leer">Noch keine gespeicherten Routen. Vorschläge über das Diskettensymbol speichern.</div>';
+}
+["ergebnisse", "gespeichert"].forEach(id => $("#" + id).addEventListener("click", ev => {
+  const k = ev.target.closest(".rk"); if (!k) return;
+  const r = alleRouten().find(x => x.id === k.dataset.id); if (!r) return;
+  const b = ev.target.closest("button[data-a]"), gesp = S.gespeichert.includes(r);
+  if (!b) { if (!r.sichtbar) r.sichtbar = true; return routeWaehlen(r.id, true); }
+  const a = b.dataset.a;
+  if (a === "sicht") { r.sichtbar = !r.sichtbar; if (!r.sichtbar && S.selRoute === r.id) profilSchliessen(); if (gesp) routenSpeichern(); }
+  else if (a === "save") { S.plan = S.plan.filter(x => x !== r); S.gespeichert.unshift(r); routenSpeichern(); meldung("planmeldung", "Route gespeichert. Sie steht unter „Routen“."); }
+  else if (a === "weg") { if (gesp && !confirm("Route „" + r.name + "“ endgültig löschen?")) return;
+    if (gesp) { S.gespeichert = S.gespeichert.filter(x => x !== r); routenSpeichern(); } else S.plan = S.plan.filter(x => x !== r);
+    if (S.selRoute === r.id) profilSchliessen(); }
+  else if (a === "gpx") gpxLaden(r);
+  else if (a === "rw") rwSenden(r, b);
+  listenZeigen(); routenZeichnen();
+}));
+function routeWaehlen(id, zoomen) {
+  S.selRoute = id; const r = alleRouten().find(x => x.id === id); if (!r) return;
+  if (S.selFahrt) { S.selFahrt = null; fahrtenListe(); fahrtenZeichnen(); }
+  listenZeigen(); routenZeichnen(); profilZeigen(r);
+  if (zoomen) map.fitBounds(L.latLngBounds(r.d.linie.map(p => [p[1], p[0]])), {paddingTopLeft: [30, 30], paddingBottomRight: [260, 260]});
+}
+function profilSchliessen() {
+  const war = S.profilVon; S.profilVon = null;
+  $("#profil").style.display = "none"; lgHover.clearLayers(); tipAus();
+  if (war && war.typ === "fahrt") { S.selFahrt = null; fahrtenZeichnen(); fahrtenListe(); }
+  else { S.selRoute = null; listenZeigen(); routenZeichnen(); }
+}
+const SERIEN = {watt: ["Leistung", "W", "#7c3aed"], puls: ["Puls", "bpm", "#d7263d"], tempo: ["Tempo", "km/h", "#0e7490"], kadenz: ["Kadenz", "rpm", "#64748b"]};
+// Gemeinsames Hoehenprofil fuer geplante Routen und gefahrene Fahrten (typ "route" | "fahrt")
+function profilZeigen(r, typ = "route") {
+  S.profilVon = {typ, id: r.id};
+  const d = r.d, e = d.profil, st = d.schritt || 20, n = e.length, L = (n - 1) * st;
+  const W = 1000, H = 150, ml = 40, mr = 40, mt = 16, mb = 20;
+  let lo = Math.min(...e), hi = Math.max(...e); const sp = Math.max(40, hi - lo); lo -= sp * 0.1; hi += sp * 0.15;
+  const X = x => ml + x / L * (W - ml - mr), Y = h => mt + (1 - (h - lo) / (hi - lo)) * (H - mt - mb);
+  let s = `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" data-l="${L}">`;
+  for (const a of d.anstiege || []) s += `<rect x="${X(a.von)}" y="${mt - 12}" width="${Math.max(1, X(a.bis) - X(a.von))}" height="${H - mb - mt + 12}" fill="${KAT[a.cat]}" fill-opacity=".10"/>`;
+  const stufe = sp > 600 ? 200 : sp > 250 ? 100 : 50;
+  for (let h = Math.ceil(lo / stufe) * stufe; h <= hi; h += stufe) s += `<line x1="${ml}" x2="${W - mr}" y1="${Y(h)}" y2="${Y(h)}" stroke="currentColor" stroke-opacity=".1"/><text x="${ml - 5}" y="${Y(h) + 3.5}" font-size="10" text-anchor="end" fill="currentColor" fill-opacity=".6">${h}</text>`;
+  const sg = 5;
+  for (let i = 0; i < n - 1; i += sg) { const j = Math.min(n - 1, i + sg), g = (e[j] - e[i]) / ((j - i) * st) * 100;
+    s += `<path d="M${X(i * st).toFixed(1)},${Y(lo)} ${e.slice(i, j + 1).map((h, k) => "L" + X((i + k) * st).toFixed(1) + "," + Y(h).toFixed(1)).join(" ")} L${X(j * st).toFixed(1)},${Y(lo)}Z" fill="${farbeSteigung(g)}" stroke="${farbeSteigung(g)}" stroke-width="1.2" fill-opacity="${S.serie && d.serien ? .45 : 1}" stroke-opacity="${S.serie && d.serien ? .45 : 1}"/>`; }
+  s += `<path d="M${e.map((h, i) => X(i * st).toFixed(1) + "," + Y(h).toFixed(1)).join(" L")}" fill="none" stroke="currentColor" stroke-width="1.3" vector-effect="non-scaling-stroke"/>`;
+  // Messreihe (Leistung, Puls, ...) als Linie mit eigener Skala rechts
+  const ser = S.serie && d.serien && d.serien[S.serie];
+  if (ser) {
+    const ss = d.serien_schritt || 100, v = ser.filter(x => x != null);
+    const slo = Math.min(...v), shi = Math.max(...v), sr = Math.max(1, shi - slo), SY = x => mt + (1 - (x - slo) / sr) * (H - mt - mb);
+    let pfad = "", an = false;
+    ser.forEach((x, i) => { if (x == null) { an = false; return; } pfad += (an ? " L" : " M") + X(Math.min(L, (i + 0.5) * ss)).toFixed(1) + "," + SY(x).toFixed(1); an = true; });
+    s += `<path d="${pfad}" fill="none" stroke="${SERIEN[S.serie][2]}" stroke-width="1.8" vector-effect="non-scaling-stroke" stroke-linejoin="round"/>`;
+    [slo, (slo + shi) / 2, shi].forEach(x => s += `<text x="${W - mr + 5}" y="${SY(x) + 3.5}" font-size="10" fill="${SERIEN[S.serie][2]}">${Math.round(x)}</text>`);
+  }
+  const kt = L > 120000 ? 20000 : L > 50000 ? 10000 : 5000;
+  for (let x = kt; x < L; x += kt) s += `<text x="${X(x)}" y="${H - 5}" font-size="10" text-anchor="middle" fill="currentColor" fill-opacity=".6">${x / 1000}</text>`;
+  for (const a of d.anstiege || []) if (X(a.bis) - X(a.von) > 30) s += `<text x="${(X(a.von) + X(a.bis)) / 2}" y="${mt - 3}" font-weight="700" font-family="Barlow C, Arial Narrow, sans-serif" font-size="12" text-anchor="middle" fill="currentColor">${zahl(a.avg, 1)} %</text>`;
+  s += `<line class="hl" y1="${mt}" y2="${H - mb}" stroke="currentColor" stroke-dasharray="3 3" vector-effect="non-scaling-stroke" style="display:none"/><g class="hx" style="display:none"><text></text></g></svg>`;
+  const mm = t => t == null ? "" : t >= 3600 ? dauer(t / 3600) : Math.floor(t / 60) + ":" + String(Math.round(t % 60)).padStart(2, "0") + " min";
+  const chip = a => `<span class="chip ${a.id ? "k" : ""}" ${a.id ? `data-an="${a.id}"` : ""} style="border-color:${KAT[a.cat]}" title="${a.quelle === "Fahrtprofil" ? "aus dem Höhenprofil der Fahrt erkannt" : ""}"><b style="color:${KAT[a.cat]}">km ${zahl(a.von / 1000, 1)}</b> ${esc(a.name || "Anstieg")} · ${km(a.len)} · ${zahl(a.avg, 1)} %` +
+    (a.dauer_s ? ` · <b>${mm(a.dauer_s)}</b>${a.watt ? " · " + a.watt + " W" : ""}${a.vam ? " · VAM " + zahl(a.vam) : ""}` : "") + `</span>`;
+  const serKnoepfe = d.serien && Object.keys(d.serien).length ? `<div class="seg" id="serwahl" style="margin-left:auto;width:auto">${[["", "Höhe"], ...Object.keys(d.serien).map(k => [k, SERIEN[k][0]])].map(([k, t]) => `<button data-s="${k}" class="${(S.serie || "") === k ? "an" : ""}" style="padding:4px 10px">${t}</button>`).join("")}</div>` : "";
+  const el = $("#profil"); el.classList.remove("fahrt");
+  el.innerHTML = `<button class="zu" title="Schließen">×</button><div class="kopf"><span class="n" style="border-left:4px solid ${r.farbe};padding-left:9px">${esc(r.name)}</span>
+    <div class="kz"><div><b>${zahl(d.km, 1)}<small>km</small></b></div><div><b>${zahl(d.hm)}<small>hm</small></b></div><div><b>${dauer(d.zeit_h).replace(" h", "")}<small>h</small></b></div></div>${serKnoepfe}</div>${s}
+    <div class="poileiste">${(d.anstiege || []).map(chip).join("")}
+    ${(d.poi || []).slice(0, 30).map(p => `<span class="chip">${(POIART[p.art] || ["", p.art])[1]} km ${zahl(p.km, 1)}${p.name ? " · " + esc(p.name) : ""}</span>`).join("")}</div>`;
+  el.style.display = "block";
+  $(".zu", el).onclick = profilSchliessen;
+  el.querySelectorAll("[data-an]").forEach(c => c.onclick = () => anstiegOeffnen(c.dataset.an, true));
+  const sw = $("#serwahl"); if (sw) sw.addEventListener("click", ev => { const b = ev.target.closest("button"); if (!b) return; S.serie = b.dataset.s || null; profilZeigen(r, typ); });
+  const svg = $("svg[data-l]", el); profilHover(svg, d, "ro");
+  svg.addEventListener("mousemove", ev => { const r2 = svg.getBoundingClientRect(), x = (ev.clientX - r2.left) / r2.width * W;
+    const dd = Math.max(0, Math.min(L, (x - ml) / (W - ml - mr) * L)), i = Math.min(n - 1, Math.round(dd / st)), j = Math.min(n - 1, i + 5);
+    const sv = ser ? ser[Math.min(ser.length - 1, Math.floor(dd / (d.serien_schritt || 100)))] : null;
+    tipZeigen(ev, `km ${zahl(dd / 1000, 1)} · ${zahl(e[i])} m · ${zahl(j > i ? (e[j] - e[i]) / ((j - i) * st) * 100 : 0, 1)} %` + (sv != null ? ` · <b>${zahl(sv, S.serie === "tempo" ? 1 : 0)} ${SERIEN[S.serie][1]}</b>` : "")); });
+  svg.addEventListener("mouseleave", tipAus);
+}
+function gpxText(r) {
+  const d = r.d, cum = [0]; for (let i = 1; i < d.linie.length; i++) cum.push(cum[i - 1] + hav(d.linie[i - 1], d.linie[i]));
+  const st = d.schritt || 20, sk = (d.profil.length - 1) * st / (cum[cum.length - 1] || 1);
+  const ele = i => { const f = cum[i] * sk / st, k = Math.min(d.profil.length - 2, Math.floor(f)); return d.profil[k] + (d.profil[k + 1] - d.profil[k]) * (f - k); };
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="Rennradplaner" xmlns="http://www.topografix.com/GPX/1/1"><metadata><name>${esc(r.name)}</name></metadata><trk><name>${esc(r.name)}</name><trkseg>\n` +
+    d.linie.map((p, i) => `<trkpt lat="${p[1]}" lon="${p[0]}"><ele>${ele(i).toFixed(1)}</ele></trkpt>`).join("\n") + `\n</trkseg></trk></gpx>`;
+}
+function gpxLaden(r) { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([gpxText(r)], {type: "application/gpx+xml"}));
+  a.download = r.name.replace(/[^\wäöüÄÖÜß\- ]+/g, "").trim().replace(/\s+/g, "_") + ".gpx"; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); }
+async function rwSenden(r, b) {
+  b.disabled = true;
+  try { const x = await api("/api/rwgps/route", {body: {name: r.name, gpx: gpxText(r)}}); r.rw = x.html_url; window.open(x.html_url, "_blank"); }
+  catch (e) { meldung("planmeldung", "Ride with GPS: " + esc(e.message), "fehl"); }
+  b.disabled = false;
+}
+$("#gpximp").addEventListener("change", async ev => {
+  const f = ev.target.files[0]; if (!f) return; const t = await f.text();
+  const pts = [...t.matchAll(/<(?:trkpt|rtept)[^>]*?lat="([-\d.]+)"[^>]*?lon="([-\d.]+)"[^>]*?>(?:\s*<ele>([-\d.]+)<\/ele>)?/g)].map(m => [+m[2], +m[1], m[3] != null ? +m[3] : null]);
+  const pts2 = [...t.matchAll(/<(?:trkpt|rtept)[^>]*?lon="([-\d.]+)"[^>]*?lat="([-\d.]+)"[^>]*?>(?:\s*<ele>([-\d.]+)<\/ele>)?/g)].map(m => [+m[1], +m[2], m[3] != null ? +m[3] : null]);
+  const p = pts.length >= pts2.length ? pts : pts2;
+  if (p.length < 2) return alert("Keine Trackpunkte in der GPX-Datei gefunden.");
+  let L = 0; const cum = [0]; for (let i = 1; i < p.length; i++) { L += hav(p[i - 1], p[i]); cum.push(L); }
+  const prof = []; let k = 0; const hatEle = p.some(x => x[2] != null);
+  for (let d = 0; d <= L; d += 20) { while (k < p.length - 2 && cum[k + 1] < d) k++; prof.push(hatEle ? (p[k][2] ?? 0) : 0); }
+  let auf = 0; for (let i = 1; i < prof.length; i++) auf += Math.max(0, prof[i] - prof[i - 1]);
+  const r = {id: "r" + (rid++), name: f.name.replace(/\.gpx$/i, ""), farbe: ROUTENFARBEN[S.gespeichert.length % 6], sichtbar: true, erstellt: new Date().toISOString().slice(0, 16).replace("T", " "),
+    d: {km: +(L / 1000).toFixed(1), hm: Math.round(auf), linie: p.map(x => [x[0], x[1]]), profil: prof, schritt: 20, anstiege: [], poi: [], belag: {}, doppelt: 0, wende: 0, zeit_h: L / 1000 / 26, tempo: 26}};
+  S.gespeichert.unshift(r); routenSpeichern(); listenZeigen(); routeWaehlen(r.id, true); ev.target.value = "";
+});
+// ---------------------------------------------------------------- Planung und Hintergrundarbeit
+$("#planen").addEventListener("click", planen);
+async function planen() {
+  const e = S.e;
+  if (!e.start) return meldung("planmeldung", "Bitte zuerst einen Start setzen (Suche, Kartensymbol oder Rechtsklick auf die Karte).", "warn");
+  if (e.art === "strecke" && !e.ziel) return meldung("planmeldung", "Für eine Strecke A → B bitte ein Ziel setzen.", "warn");
+  const c = wetterDaten && wetterDaten.current;
+  const body = {lat: e.start.lat, lon: e.start.lon, km: e.km, hm: e.hm, modus: e.modus, haupt: e.haupt, doppelt: e.doppelt, sperrungen: e.sperrungen,
+    richtung: e.richtung, form: e.form, intens: e.intens, pflicht: e.pflicht, ohne: e.ohne, neu: e.neu, bergab_gross: e.bergab_gross, tol_km: e.tol_km, tol_hm: e.tol_hm, varianten: e.varianten,
+    via: e.via.map(v => [v.lon, v.lat]), zonen: S.zonen.map(z => [z.lon, z.lat, z.r]),
+    wind: e.wind && c ? {v: c.wind_speed_10m, r: c.wind_direction_10m} : null};
+  if (e.tempo) body.tempo = e.tempo;
+  if (e.art === "strecke") body.ende = {lat: e.ziel.lat, lon: e.ziel.lon};
+  meldung("planmeldung", "");
+  try { await api("/api/planen", {body}); } catch (x) { return meldung("planmeldung", esc(x.message), "fehl"); }
+  warPlan = true; jobVerfolgen();
+}
+// Ein Abfrage-Takt fuer beide Auftraege: Netzaufbau (lang) und Planung (kurz) laufen unabhaengig voneinander.
+let jobT = 0, warNetz = false, warPlan = false, letzteStufe = null;
+function jobVerfolgen() {
+  S.jobAktiv = true;
+  clearTimeout(jobT);
+  const tick = async () => {
+    let j; try { j = await api("/api/job"); } catch (x) { jobT = setTimeout(tick, 2000); return; }
+    const n = j.netz, p = j.plan;
+    fortschrittZeigen(n, p);
+    $("#planen").disabled = p.laeuft; $("#aufbauen").disabled = n.laeuft;
+    // Neue Stufe fertig -> Anstiege nachladen, damit Karte und Liste schon waehrend des Aufbaus wachsen
+    const st = n.stufe ? n.stufe.nr : null;
+    if (n.laeuft && letzteStufe !== null && st !== letzteStufe) { anstiegeLaden(); statusLaden(); }
+    letzteStufe = st;
+    if (warNetz && !n.laeuft) { anstiegeLaden(); statusLaden(); if (n.fehler) meldung("planmeldung", "Gebiet: " + esc(n.fehler), "fehl"); }
+    if (warPlan && !p.laeuft) planFertig(p);
+    warNetz = n.laeuft; warPlan = p.laeuft;
+    if (n.laeuft || p.laeuft) jobT = setTimeout(tick, 800); else { S.jobAktiv = false; letzteStufe = null; }
+  };
+  tick();
+}
+function planFertig(p) {
+  if (p.fehler) { statusLaden(); return meldung("planmeldung", esc(p.fehler), "fehl"); }
+  if (!p.ergebnis) return;
+  const res = p.ergebnis;
+  S.plan = res.routen.map((d, i) => routeNeu(d, i));
+  const h = (res.info.hinweise || []).slice();
+  const ab = S.plan.filter(r => Math.abs(r.d.km - S.e.km) / S.e.km * 100 > S.e.tol_km || Math.abs(r.d.hm - S.e.hm) > S.e.tol_hm).length;
+  if (ab) h.push(`${ab} von ${S.plan.length} Vorschlägen liegen außerhalb der Toleranz. Das Gelände gibt die Kombination aus Distanz und Höhenmetern hier offenbar nur eingeschränkt her.`);
+  meldung("planmeldung", `${S.plan.length} Vorschläge in ${zahl(res.info.dauer_s, 1)} s.` + (h.length ? "<br>" + h.map(esc).join("<br>") : ""), h.length ? "warn" : "");
+  listenZeigen();
+  if (S.plan.length) routeWaehlen(S.plan[0].id, true);
+  anstiegeLaden(); statusLaden();
+}
+let fxAusT = 0;
+function fortschrittZeigen(n, p) {
+  const box = (id, J, titel) => {
+    const el = $("#fx-" + id), k = id === "netz" ? "fxn" : "fxp";
+    if (!J.laeuft) { el.style.display = "none"; return; }
+    el.style.display = "block";
+    if (titel) $("#fxp-t").textContent = titel;
+    $("#" + k + "-bar").style.width = Math.round((J.anteil || 0) * 100) + "%";
+    $("#" + k + "-p").textContent = Math.round((J.anteil || 0) * 100) + " %";
+    const sek = J.t0 ? Math.round(Date.now() / 1000 - J.t0) : 0;
+    $("#" + k + "-sub").textContent = (J.text || "") + (sek > 3 ? ` · ${sek >= 120 ? Math.round(sek / 60) + " min" : sek + " s"}` : "");
+  };
+  box("netz", n); box("plan", p, p.text && p.text.startsWith("Wartet") ? "Planung wartet auf das Gebiet" : "Touren werden geplant");
+  $("#fortschritt").style.display = n.laeuft || p.laeuft ? "flex" : "none";
+  const pill = $("#pill");
+  if (n.laeuft) { pill.className = "lauf"; pill.textContent = n.stufe ? `Gebiet ${n.stufe.km} km · ${Math.round(n.anteil * 100)} %` : `Gebiet ${Math.round(n.anteil * 100)} %`; }
+  else if (p.laeuft) { pill.className = "lauf"; pill.textContent = "Planung " + Math.round(p.anteil * 100) + " %"; }
+}
+function autoRadius() { return Math.max(15, Math.min(70, Math.ceil((S.e.km / 3.4 + 3) / 5) * 5)); }
+$("#aufbauen").addEventListener("click", async () => {
+  const p = S.e.start || {lat: map.getCenter().lat, lon: map.getCenter().lng};
+  try { await api("/api/netz/aufbauen", {body: {lat: p.lat, lon: p.lon, radius: S.e.radius || autoRadius()}}); warNetz = true; jobVerfolgen(); }
+  catch (x) { $("#gebietinfo").insertAdjacentHTML("beforeend", `<div class="meldung fehl">${esc(x.message)}</div>`); }
+});
+
+// ---------------------------------------------------------------- Baustellen (TomTom, nur sichtbarer Ausschnitt, Helfer speichert 1 h)
+let bsT = 0, bsLetzt = "";
+function baustellenLaden() {
+  clearTimeout(bsT);
+  if (!S.e.zeigBs || !S.status || !S.status.schluessel.tomtom) { lgBs.clearLayers(); bsLetzt = ""; return; }
+  bsT = setTimeout(async () => {
+    if (map.getZoom() < 10) { lgBs.clearLayers(); bsLetzt = ""; return; }
+    const b = map.getBounds().pad(0.1), r = v => (Math.round(v * 20) / 20).toFixed(2);
+    let s = +r(b.getSouth()), w = +r(b.getWest()), n = +r(b.getNorth()) + 0.05, o = +r(b.getEast()) + 0.05;
+    if ((n - s) * (o - w) > 2.4) return;
+    const k = [s, w, n, o].join(","); if (k === bsLetzt) return; bsLetzt = k;
+    let d; try { d = await api("/api/baustellen?bbox=" + k); } catch (x) { bsLetzt = ""; return; }
+    lgBs.clearLayers();
+    for (const f of d.features) {
+      const p = f.properties, voll = p.art === "sperrung", farbe = voll ? "#c0182c" : "#d97706";
+      const html = `<b>${esc(p.titel)}</b>${p.abschnitt ? "<br>" + esc(p.abschnitt) : ""}${p.details ? "<br><span class='mini'>" + esc(p.details) + "</span>" : ""}<br><span class="mini">${p.von ? "ab " + p.von : ""}${p.bis ? " bis " + p.bis : ""}${p.geplant ? " · geplant" : ""}</span>` +
+        (voll ? "<br><span class='mini'>Ob die Sperrung auch für Radfahrer gilt, liefert TomTom nicht. Die Planung meidet sie trotzdem, wenn „umfahren“ aktiv ist.</span>" : "");
+      const g = f.geometry;
+      const linien = g.type === "LineString" ? [g.coordinates] : g.type === "MultiLineString" ? g.coordinates : [];
+      for (const l of linien) L.polyline(l.map(c => [c[1], c[0]]), {color: farbe, weight: 5, opacity: 0.85, dashArray: voll ? null : "6 5"}).bindPopup(html).addTo(lgBs);
+      const m = g.type === "Point" ? g.coordinates : linien.length ? linien[0][Math.floor(linien[0].length / 2)] : null;
+      if (m) L.marker([m[1], m[0]], {icon: L.divIcon({className: "", html: `<div class="bst" style="background:${farbe}">${voll ? "–" : "!"}</div>`, iconSize: [20, 20], iconAnchor: [10, 10]})}).bindPopup(html).addTo(lgBs);
+    }
+  }, 600);
+}
+
+// ---------------------------------------------------------------- Fahrten: Karten wie bei Routen, nur angeklickte Fahrten auf der Karte
+const FAHRTFARBEN = ["#c2410c", "#0f766e", "#7c3aed", "#be185d", "#1d4ed8", "#4d7c0f"];
+S.fd = {}; S.fSicht = new Set(); S.selFahrt = null;
+const hms = s => s == null ? "–" : Math.floor(s / 3600) + ":" + String(Math.floor(s % 3600 / 60)).padStart(2, "0");
+function fahrtFarbe(id) { const i = S.fahrten.findIndex(f => String(f.id) === String(id)); return FAHRTFARBEN[(i < 0 ? 0 : i) % FAHRTFARBEN.length]; }
+function geraetText(g) {
+  const w = Object.entries(g || {}).map(([k, v]) => String(v)).filter(v => v && v.length < 60);
+  return w.length ? [...new Set(w)].join(" · ") : "";
+}
+async function fahrtenLaden() {
+  try { const d = await api("/api/fahrten?max=30"); S.fahrten = d.fahrten || []; S.tempoFahrten = d.tempo; } catch (x) { S.fahrten = []; }
+  $("#tempo").placeholder = S.tempoFahrten ? "aus Fahrten: " + zahl(S.tempoFahrten, 1) : "z. B. 27";
+  fahrtenListe();
+  // Details nacheinander holen (beim Abgleich schon zwischengespeichert, daher meist ohne neuen Abruf)
+  for (const f of S.fahrten.slice(0, S.e.fAnzahl || 10)) { if (!f.id || S.fd[f.id]) continue; try { S.fd[f.id] = await api("/api/fahrt/" + f.id); fahrtenListe(); } catch (x) { S.fd[f.id] = {fehler: x.message}; } }
+}
+function datumText(d, f) {
+  const roh = (d && !d.fehler && d.start) || (f && f.date) || "";
+  const t = new Date(roh); if (!roh || isNaN(t)) return roh;
+  return t.toLocaleDateString("de-DE", {weekday: "short", day: "2-digit", month: "2-digit", year: "numeric"}) + (roh.length > 10 ? " · " + t.toLocaleTimeString("de-DE", {hour: "2-digit", minute: "2-digit"}) : "");
+}
+function fahrtKarte(f) {
+  if (!f.id) return `<div class="rk aus2" data-f=""><div class="farbe" style="background:var(--line)"></div><div class="t"><span class="n"><small>${esc(datumText(null, f))}</small>${esc(f.name || "Fahrt")}</span></div>
+    <div class="kz"><div><b>${zahl(f.km || 0, 1)}<small>km</small></b>Distanz</div><div><b>${zahl(f.hm || 0)}<small>hm</small></b>Aufstieg</div></div>
+    <div class="mini" style="margin-top:6px">Älterer Eintrag ohne Ride-with-GPS-Verknüpfung, daher ohne Detaildaten.</div></div>`;
+  const d0 = S.fd[f.id], ok = d0 && !d0.fehler;
+  const kmW = ok ? d0.km : f.km || 0, zeit = ok && d0.fahrzeit_s ? d0.fahrzeit_s : f.zeit_s, hmW = (ok && (d0.hm_rwgps || d0.hm)) || f.hm || 0;
+  const d = d0, sicht = S.fSicht.has(String(f.id)), sel = S.selFahrt === String(f.id), farbe = fahrtFarbe(f.id);
+  const g = d && !d.fehler ? geraetText(d.geraet) : "";
+  const zeile2 = d && !d.fehler ? [[d.watt, "W", "Ø Leistung"], [d.np, "W", "NP"], [d.puls, "bpm", "Ø Puls"], [d.kadenz, "rpm", "Ø Kadenz"]].filter(x => x[0]) : [];
+  return `<div class="rk ${sel ? "sel" : ""} ${sicht ? "" : "aus2"}" data-f="${f.id}"><div class="farbe" style="background:${sicht ? farbe : "var(--line)"}"></div>
+    <div class="t"><span class="n" title="${esc(f.name || "")}"><small>${esc(datumText(d, f))}${g ? " · " + esc(g) : ""}</small>${esc(f.name || "Fahrt")}</span>
+      <button class="btn icon" data-a="sicht" title="${sicht ? "Ausblenden" : "Auf der Karte zeigen"}">${sicht ? AUGE : AUGE_ZU}</button>
+      ${f.id ? `<a class="btn icon" href="https://ridewithgps.com/trips/${f.id}" target="_blank" rel="noopener" title="In Ride with GPS öffnen">${RW}</a>` : ""}</div>
+    <div class="kz"><div><b>${zahl(kmW, 1)}<small>km</small></b>Distanz</div><div><b>${zahl(hmW)}<small>hm</small></b>Aufstieg</div>
+      <div><b>${hms(zeit)}<small>h</small></b>Fahrzeit</div><div><b>${zeit ? zahl(kmW / (zeit / 3600), 1) : "–"}<small>km/h</small></b>Ø Tempo</div></div>
+    ${zeile2.length ? `<div class="kz" style="margin-top:4px">${zeile2.map(([v, e, t]) => `<div><b>${zahl(v)}<small>${e}</small></b>${t}</div>`).join("")}</div>` : ""}
+    ${d && !d.fehler ? spark(d, sicht ? farbe : "#8a94a6") : d && d.fehler ? `<div class="mini" style="margin-top:6px">Details nicht verfügbar: ${esc(d.fehler)}</div>` : '<div class="mini" style="margin-top:6px">Details werden geladen …</div>'}
+    ${d && !d.fehler ? `<div class="mini" style="margin-top:4px">${d.anstiege.length} Anstiege${d.anstiege.length ? ": " + d.anstiege.slice(0, 3).map(a => esc(a.name)).join(", ") + (d.anstiege.length > 3 ? " …" : "") : ""}${d.temp != null ? " · " + zahl(d.temp, 1) + " °C" : ""}${d.kcal ? " · " + zahl(d.kcal) + " kcal" : ""} · Höhe: ${esc(d.hoehenquelle)}</div>` : ""}
+  </div>`;
+}
+function fahrtenListe() {
+  $("#fliste").innerHTML = S.fahrten.length ? S.fahrten.slice(0, Math.max(S.e.fAnzahl || 10, 1)).map(fahrtKarte).join("") : '<div class="leer">Noch keine Fahrten abgeglichen.</div>';
+  $("#fausblenden").disabled = !S.fSicht.size;
+}
+$("#fliste").addEventListener("click", async ev => {
+  if (ev.target.closest("a")) return;
+  const k = ev.target.closest(".rk"); if (!k) return;
+  const id = k.dataset.f, b = ev.target.closest("button[data-a]");
+  if (!id) return;
+  const an = S.fSicht.has(id);
+  if (an && (b || S.selFahrt === id)) {                  // Auge oder erneuter Klick auf die gewaehlte Fahrt: ausblenden
+    S.fSicht.delete(id); if (S.selFahrt === id) { S.selFahrt = null; if (S.profilVon && S.profilVon.typ === "fahrt") { S.profilVon = null; $("#profil").style.display = "none"; lgHover.clearLayers(); } }
+  } else {
+    S.fSicht.add(id); S.selFahrt = id;
+    if (!S.fd[id]) { fahrtenListe(); try { S.fd[id] = await api("/api/fahrt/" + id); } catch (x) { S.fd[id] = {fehler: x.message}; } }
+    const d = S.fd[id];
+    if (d && !d.fehler) {
+      if (S.selRoute) { S.selRoute = null; listenZeigen(); routenZeichnen(); }
+      const hP = fahrtAnsicht(id, d);
+      map.fitBounds(L.latLngBounds(d.linie.map(p => [p[1], p[0]])), {paddingTopLeft: [40, 40], paddingBottomRight: [window.innerWidth > 900 ? 260 : 20, hP + 40]});
+    }
+  }
+  fahrtenListe(); fahrtenZeichnen();
+});
+// Kompakte Fahrtauswertung (Leiste unten, Karte bleibt frei): Kopf mit Kennzahlen, Profil im Tour-Stil mit Messreihen
+// als schmale Spuren darunter, rechts Anstiege, Bestwerte und Kadenz. Ein Hover zeigt alle Werte und den Punkt auf der Karte.
+const FSER = [["watt", "Leistung", "W", "#7c3aed", 0, "#c4b5fd"], ["puls", "Puls", "bpm", "#d7263d", 0, "#fca5a5"], ["kadenz", "Kadenz", "rpm", "#0f766e", 0, "#5eead4"], ["tempo", "Tempo", "km/h", "#1d4ed8", 1, "#93c5fd"]];
+function quantil(w, q) { const a = [...w].sort((x, y) => x - y); return a[Math.min(a.length - 1, Math.max(0, Math.round(q * (a.length - 1))))]; }
+function fahrtAnsicht(id, d) {
+  S.profilVon = {typ: "fahrt", id};
+  const e = d.profil, st = d.schritt || 20, n = e.length, len = (n - 1) * st, ss = d.serien_schritt || 100;
+  const ser = FSER.filter(([k]) => d.serien && d.serien[k] && d.serien[k].some(v => v != null));
+  const W = 1000, ml = 52, mr = 12, hH = 118, top0 = 22, sH = 26, gap = 6;
+  const X = x => ml + x / len * (W - ml - mr), H = top0 + hH + 16 + ser.length * (sH + gap) + 4;
+  let lo = Math.min(...e), hi = Math.max(...e); const sp = Math.max(30, hi - lo); lo -= sp * 0.05; hi += sp * 0.1;
+  const Y = h => top0 + (1 - (h - lo) / (hi - lo)) * hH, yB = top0 + hH;
+  const eAt = x => { const f = Math.min(n - 1, x / st), k = Math.min(n - 2, Math.floor(f)); return e[k] + (e[k + 1] - e[k]) * (f - k); };
+  let s = `<svg viewBox="0 0 ${W} ${H}">`;
+  // Hoehenlinien
+  const stufe = sp > 600 ? 200 : sp > 250 ? 100 : sp > 100 ? 50 : 20;
+  for (let h = Math.ceil(lo / stufe) * stufe; h <= hi; h += stufe) s += `<line x1="${ml}" x2="${W - mr}" y1="${Y(h).toFixed(1)}" y2="${Y(h).toFixed(1)}" stroke="currentColor" stroke-opacity=".08"/><text x="${ml - 6}" y="${(Y(h) + 3.5).toFixed(1)}" font-size="10" text-anchor="end" fill="currentColor" fill-opacity=".5">${h}</text>`;
+  // Profil in Abschnitten nach Steigung eingefaerbt (wie Etappenprofile), weisse Trennlinien
+  const seg = len > 80000 ? 2000 : len > 30000 ? 1000 : 500;
+  for (let a0 = 0; a0 < len; a0 += seg) {
+    const a1 = Math.min(len, a0 + seg), g = (eAt(a1) - eAt(a0)) / (a1 - a0) * 100, pts = [];
+    for (let x = a0; x < a1; x += st) pts.push([X(x), Y(eAt(x))]); pts.push([X(a1), Y(eAt(a1))]);
+    s += `<path d="M${X(a0).toFixed(1)},${yB} ${pts.map(p => "L" + p[0].toFixed(1) + "," + p[1].toFixed(1)).join(" ")} L${X(a1).toFixed(1)},${yB}Z" fill="${farbeSteigung(g)}" stroke="#fff" stroke-width=".7"/>`;
+  }
+  s += `<path d="M${e.map((h, i) => X(i * st).toFixed(1) + "," + Y(h).toFixed(1)).join(" L")}" fill="none" stroke="#1a2233" stroke-width="1.3" stroke-linejoin="round"/>`;
+  // Anstiege: Klammer ueber dem Profil, Nummer am Gipfel
+  (d.anstiege || []).forEach((a, i) => {
+    const x0 = X(a.von), x1 = Math.min(W - mr - 8, X(a.bis)), yt = Math.min(Y(eAt(a.bis)), Y(eAt(a.von))) - 8;
+    s += `<path d="M${x0.toFixed(1)},${(yt + 4).toFixed(1)} V${yt.toFixed(1)} H${x1.toFixed(1)} V${(yt + 4).toFixed(1)}" fill="none" stroke="${KAT[a.cat]}" stroke-width="1.6"/>`;
+    s += `<circle cx="${x1.toFixed(1)}" cy="${(yt - 7).toFixed(1)}" r="7" fill="${KAT[a.cat]}"/><text x="${x1.toFixed(1)}" y="${(yt - 3.6).toFixed(1)}" font-size="10" font-weight="700" text-anchor="middle" fill="#fff">${i + 1}</text>`;
+    if (x1 - x0 > 46) s += `<text x="${((x0 + x1) / 2).toFixed(1)}" y="${(yt - 3).toFixed(1)}" font-size="11" font-weight="700" font-family="Barlow C, Arial Narrow, sans-serif" text-anchor="middle" fill="currentColor">${zahl(a.avg, 1)} %</text>`;
+  });
+  // km-Achse
+  const kt = len > 120000 ? 20000 : len > 50000 ? 10000 : len > 20000 ? 5000 : 2000;
+  s += `<line x1="${ml}" x2="${W - mr}" y1="${yB}" y2="${yB}" stroke="currentColor" stroke-opacity=".35"/>`;
+  for (let x = kt; x < len; x += kt) s += `<text x="${X(x).toFixed(1)}" y="${yB + 12}" font-size="10" text-anchor="middle" fill="currentColor" fill-opacity=".55">${x / 1000}</text>`;
+  s += `<text x="${W - mr}" y="${yB + 12}" font-size="10" text-anchor="end" fill="currentColor" fill-opacity=".55">km</text>`;
+  // Messreihen als schmale Spuren (Skala 2.-98. Perzentil, damit Ausreisser die Spur nicht flach druecken)
+  ser.forEach(([k, t, u, farbe, nk], si) => {
+    const roh = d.serien[k], r2 = k === "kadenz" ? 3 : k === "tempo" ? 0 : 1, top = yB + 18 + si * (sH + gap);
+    const v = roh.map((x, i) => { if (x == null) return null; const f = roh.slice(Math.max(0, i - r2), i + r2 + 1).filter(y => y != null && (k !== "kadenz" || y > 0)); return f.length ? f.reduce((p, q) => p + q, 0) / f.length : x; });   // nur Darstellung glaetten
+    const w = v.filter(x => x != null);
+    const a0 = quantil(w, 0.02), a1 = Math.max(a0 + 1, quantil(w, 0.98)), SY = x => top + (1 - (Math.max(a0, Math.min(a1, x)) - a0) / (a1 - a0)) * sH;
+    const mittel = w.reduce((x, y) => x + y, 0) / w.length;
+    s += `<rect x="${ml}" y="${top}" width="${W - ml - mr}" height="${sH}" rx="3" fill="${farbe}" fill-opacity=".05"/>`;
+    s += `<text x="${ml - 6}" y="${top + sH / 2 + 3.5}" font-size="10" font-weight="600" text-anchor="end" fill="${farbe}">${t}</text>`;
+    let pf = "", an = false;
+    v.forEach((x, i) => { if (x == null) { an = false; return; } pf += (an ? " L" : " M") + X(Math.min(len, (i + 0.5) * ss)).toFixed(1) + "," + SY(x).toFixed(1); an = true; });
+    s += `<line x1="${ml}" x2="${W - mr}" y1="${SY(mittel).toFixed(1)}" y2="${SY(mittel).toFixed(1)}" stroke="${farbe}" stroke-opacity=".35" stroke-dasharray="3 3"/>`;
+    s += `<path d="${pf}" fill="none" stroke="${farbe}" stroke-width="1.3" stroke-linejoin="round"/>`;
+  });
+  s += `<line class="hl" y1="${top0 - 14}" y2="${H - 2}" stroke="#1a2233" stroke-width="1" stroke-dasharray="3 2" style="display:none"/></svg>`;
+  // Kopf mit Kennzahlen
+  const hmHaupt = d.hm_rwgps || d.hm, pause = d.gesamtzeit_s && d.fahrzeit_s ? d.gesamtzeit_s - d.fahrzeit_s : null;
+  const mm = t => t == null ? "–" : t >= 3600 ? hms(t) + " h" : Math.floor(t / 60) + ":" + String(Math.round(t % 60)).padStart(2, "0");
+  const kz = [[zahl(d.km, 1), "km", "Distanz"], [d.fahrzeit_s ? hms(d.fahrzeit_s) : null, "h", "Fahrzeit"], [d.tempo != null ? zahl(d.tempo, 1) : null, "km/h", "Ø Tempo"],
+    [zahl(hmHaupt), "hm", "Aufstieg"], [d.np || d.watt ? zahl(d.np || d.watt) : null, "W", d.np ? "NP" : "Ø Leistung"], [d.puls ? zahl(d.puls) : null, "bpm", "Ø Puls"],
+    [d.kadenz ? zahl(d.kadenz) : null, "rpm", "Ø Kadenz"]].filter(x => x[0] != null);
+  const unter = [esc(datumText(d, null)), geraetText(d.geraet) && esc(geraetText(d.geraet)), d.temp != null && zahl(d.temp, 1) + " °C", d.kcal && zahl(d.kcal) + " kcal",
+    pause > 60 && "Pause " + mm(pause), d.watt && d.np && "Ø " + d.watt + " W · VI " + zahl(d.np / d.watt, 2), d.puls_max && "max " + d.puls_max + " bpm"].filter(Boolean).join(" · ");
+  // Seitenleiste
+  const an = (d.anstiege || []).map((a, i) => `<div class="fa-an" data-i="${i}"><span class="nr" style="background:${KAT[a.cat]}">${i + 1}</span><span class="nm" title="${esc(a.name || "")}">${esc(a.name || "Anstieg")}</span>
+      <span class="zt">${a.dauer_s ? mm(a.dauer_s) : ""}</span><span class="w2">km ${zahl(a.von / 1000, 1)} · ${km(a.len)} · ${zahl(a.avg, 1)} %${a.vam ? " · VAM " + zahl(a.vam) : ""}${a.watt ? " · " + a.watt + " W" : ""}${a.puls ? " · " + a.puls + " bpm" : ""}</span></div>`).join("");
+  const DN = {"5": "5 s", "60": "1 min", "300": "5 min", "1200": "20 min", "3600": "60 min"};
+  const best = (o, u) => o && Object.keys(o).length ? `<div class="fa-best">${Object.entries(o).map(([t, v]) => `<div><b>${zahl(v)}</b>${DN[t]}</div>`).join("")}</div>` : "";
+  const KADF = ["#cbd5e1", "#99d6c9", "#4fb3a0", "#0f766e", "#0b4f4a"];
+  const kad = d.kad_vert ? `<h4 style="margin-top:8px">Kadenz</h4><div class="fa-kad">${d.kad_vert.map((x, i) => `<i style="width:${x * 100}%;background:${KADF[i]}" title="${["unter 70", "70–80", "80–90", "90–100", "ab 100"][i]} rpm: ${zahl(x * 100)} %"></i>`).join("")}</div>
+      <div class="fa-leg">${["<70", "70–80", "80–90", "90–100", "≥100"].map((t, i) => `<span>${esc(t)} <b>${zahl(d.kad_vert[i] * 100)}%</b></span>`).join("")}</div>` : "";
+  const seite = `<h4>Anstiege${d.anstiege && d.anstiege.length ? " · " + d.anstiege.length : ""}</h4>${an || '<div class="mini">Keine Anstiege nach den Kriterien.</div>'}
+    ${d.watt_spitzen && Object.keys(d.watt_spitzen).length ? `<h4 style="margin-top:8px">Beste Leistung (W)</h4>${best(d.watt_spitzen)}` : d.puls_spitzen && Object.keys(d.puls_spitzen).length ? `<h4 style="margin-top:8px">Höchster Puls (bpm)</h4>${best(d.puls_spitzen)}` : ""}${kad}`;
+  const el = $("#profil");
+  el.classList.add("fahrt");
+  el.innerHTML = `<button class="zu" title="Schließen">×</button><div class="fa-kopf"><span class="bar" style="background:${fahrtFarbe(id)}"></span>
+    <div class="tt"><b title="${esc(d.name)}">${esc(d.name)}</b><span>${unter}</span></div>
+    <div class="fa-kz">${kz.map(([v, u, t]) => `<div><b>${v}<small>${u}</small></b>${t}</div>`).join("")}</div></div>
+    <div class="fa-grid"><div>${s}</div><div class="fa-seite">${seite}</div></div>`;
+  el.style.display = "block";
+  $(".zu", el).onclick = profilSchliessen;
+  el.querySelectorAll(".fa-an").forEach(r => r.onclick = () => { const a = d.anstiege[+r.dataset.i]; if (a.id) return anstiegOeffnen(a.id, true);
+    const ll = fahrtStueck(d, a.von, a.bis); if (ll.length > 1) map.fitBounds(L.latLngBounds(ll), {maxZoom: 15, paddingBottomRight: [0, el.offsetHeight + 20]}); });
+  const svg = $(".fa-grid svg", el), hl = $(".hl", svg), linie = d.linie, cum = [0];
+  for (let i = 1; i < linie.length; i++) cum.push(cum[i - 1] + hav(linie[i - 1], linie[i]));
+  const skal = cum[cum.length - 1] / len || 1;
+  svg.addEventListener("mousemove", ev => {
+    const r = svg.getBoundingClientRect(), x = (ev.clientX - r.left) / r.width * W;
+    const dd = Math.max(0, Math.min(len, (x - ml) / (W - ml - mr) * len)), g = (eAt(Math.min(len, dd + 100)) - eAt(dd)) / Math.max(1, Math.min(len, dd + 100) - dd) * 100;
+    hl.setAttribute("x1", X(dd)); hl.setAttribute("x2", X(dd)); hl.style.display = "";
+    const werte = ser.map(([k2, t, u, f, nk, hell]) => { const v = d.serien[k2][Math.min(d.serien[k2].length - 1, Math.floor(dd / ss))]; return v == null ? "" : ` · <b style="color:${hell}">${zahl(v, nk)} ${u}</b>`; }).join("");
+    tipZeigen(ev, `km ${zahl(dd / 1000, 1)} · ${zahl(eAt(dd))} m · ${zahl(g, 1)} %${werte}`);
+    const ziel = dd * skal; let q = 1; while (q < cum.length - 1 && cum[q] < ziel) q++;
+    const f = cum[q] > cum[q - 1] ? (ziel - cum[q - 1]) / (cum[q] - cum[q - 1]) : 0;
+    hoverPunkt.setLatLng([linie[q - 1][1] + (linie[q][1] - linie[q - 1][1]) * f, linie[q - 1][0] + (linie[q][0] - linie[q - 1][0]) * f]); if (!lgHover.hasLayer(hoverPunkt)) hoverPunkt.addTo(lgHover);
+  });
+  svg.addEventListener("mouseleave", () => { hl.style.display = "none"; tipAus(); lgHover.clearLayers(); });
+  return el.offsetHeight;
+}
+// Teilstueck einer Fahrt (Distanz von..bis in m) als [lat, lon]-Liste, massstabsgerecht zur Profillaenge
+function fahrtStueck(d, von, bis) {
+  const li = d.linie, cum = [0]; for (let i = 1; i < li.length; i++) cum.push(cum[i - 1] + hav(li[i - 1], li[i]));
+  const sk = cum[cum.length - 1] / (((d.profil.length - 1) * (d.schritt || 20)) || 1);
+  return li.filter((p, i) => cum[i] >= von * sk && cum[i] <= bis * sk).map(p => [p[1], p[0]]);
+}
+$("#fausblenden").addEventListener("click", () => { S.fSicht.clear(); if (S.profilVon && S.profilVon.typ === "fahrt") profilSchliessen(); S.selFahrt = null; fahrtenListe(); fahrtenZeichnen(); });
+function fahrtenZeichnen() {
+  lgFahrten.clearLayers(); anstiegeZeichnen();
+  for (const id of S.fSicht) {
+    const d = S.fd[id]; if (!d || d.fehler) continue;
+    const ll = d.linie.map(p => [p[1], p[0]]), sel = S.selFahrt === id;
+    L.polyline(ll, {renderer: rFahrt, color: "#fff", weight: sel ? 9 : 6, opacity: 0.95, interactive: false}).addTo(lgFahrten);
+    L.polyline(ll, {renderer: rFahrt, color: fahrtFarbe(id), weight: sel ? 5 : 3.5, opacity: sel ? 1 : 0.8, interactive: false}).addTo(lgFahrten);
+    if (sel) (d.anstiege || []).forEach((a, i) => { const t = fahrtStueck(d, a.von, a.bis); if (t.length < 2) return;
+      L.polyline(t, {renderer: rFahrt, color: KAT[a.cat], weight: 6, opacity: 1, lineCap: "round", interactive: false}).addTo(lgFahrten);
+      L.marker(t[t.length - 1], {interactive: false, icon: L.divIcon({className: "", iconSize: [18, 18], iconAnchor: [9, 9],
+        html: `<div style="width:18px;height:18px;border-radius:50%;background:${KAT[a.cat]};border:2px solid #fff;color:#fff;font:700 10px/14px Barlow C,sans-serif;text-align:center;box-shadow:0 1px 4px rgba(0,0,0,.3)">${i + 1}</div>`})}).addTo(lgFahrten); });
+  }
+}
+$("#fsync").addEventListener("click", async () => {
+  const b = $("#fsync"); b.disabled = true; $("#finfo").textContent = "Fahrten werden geholt …";
+  try { const x = await api("/api/fahrten/abgleich", {body: {anzahl: S.e.fAnzahl}}); $("#finfo").textContent = `${x.neu} neue Fahrten, ${x.gesamt} gespeichert.`; await fahrtenLaden(); anstiegeLaden(); }
+  catch (x) { $("#finfo").textContent = x.message; }
+  b.disabled = false;
+});
+selBinden2();
+function selBinden2() { $("#fanzahl").addEventListener("change", () => fahrtenListe()); }
+
+// ---------------------------------------------------------------- System
+function zugangZeigen() {
+  const s = S.status; if (!s) return;
+  const z = s.schluessel, zeile = (t, farbe, txt) => `<tr><td>${t}</td><td style="color:${farbe}">${txt}</td></tr>`;
+  const mt = !z.maptiler ? ["var(--bad)", "Schlüssel fehlt"] : S.mtOk === true ? ["var(--ok)", "aktiv"] : S.mtOk === false ? ["var(--bad)", "Schlüssel vorhanden, Karte lädt nicht"] : ["var(--muted)", "wird geprüft …"];
+  const q = (s.konfig && s.konfig.quellen) || [];
+  $("#zugang").innerHTML = `<table class="tabelle">${zeile("MapTiler (Karte)", ...mt)}${zeile("TomTom (Baustellen)", z.tomtom ? "var(--ok)" : "var(--muted)", z.tomtom ? "eingerichtet" : "fehlt")}
+    ${zeile("Ride with GPS", z.rwgps ? "var(--ok)" : "var(--muted)", z.rwgps ? "eingerichtet" : "fehlt")}
+    <tr><td>Desktop-Symbol</td><td style="font-weight:400;font-size:12px">${esc(s.desktop)}</td></tr></table>
+    ${S.mtMeldung ? `<div class="meldung ${S.mtOk ? "warn" : "fehl"}">${esc(S.mtMeldung)}</div>` : ""}
+    <div class="hinweis" style="margin-top:8px">Schlüssel gelesen aus: ${q.length ? q.map(x => esc(x.pfad) + " (" + esc(x.schluessel.join(", ") || "–") + ")").join("; ") : "keiner Datei"}</div>
+    ${(s.konfig && s.konfig.fehler || []).map(f => `<div class="meldung fehl">${esc(f)}</div>`).join("")}
+    <button class="btn klein" id="mtneu" style="margin-top:8px">Karte erneut prüfen</button>`;
+  $("#mtneu").onclick = () => { S.mtOk = null; zugangZeigen(); mtPruefen(true); };
+}
+async function statusLaden() {
+  let s; try { s = S.status = await api("/api/status"); } catch (x) { $("#pill").textContent = "Helfer getrennt"; $("#pill").className = "fehl"; return; }
+  $("#ver").textContent = "Version " + s.version;
+  const g = s.gebiet;
+  if (!s.job.netz.laeuft && !s.job.plan.laeuft) { const p = $("#pill"); p.className = g ? "ok" : ""; p.textContent = g ? `${s.anstiege} Anstiege · ${g.radius} km` : "kein Gebiet"; }
+  $("#gebietinfo").innerHTML = g ? `<table class="tabelle"><tr><td>Mittelpunkt</td><td>${zahl(g.lat, 3)}, ${zahl(g.lon, 3)}</td></tr><tr><td>Radius fertig</td><td>${g.radius} km${g.ziel && g.ziel > g.radius ? " von " + g.ziel + " km" : ""}</td></tr>
+    <tr><td>Anstiege gesamt</td><td>${s.anstiege}</td></tr><tr><td>Stand</td><td>${esc(s.stand || "–")}</td></tr></table><div class="hinweis" style="margin-top:6px">Straßendaten bleiben 120 Tage gespeichert. Planungen außerhalb des Gebiets erweitern es automatisch; schon geladene Teile werden wiederverwendet.</div>`
+    : `<div class="hinweis">Noch kein Gebiet. Beim ersten Planen wird es automatisch rund um den Start aufgebaut. Mit „Vorbereiten“ geht das auch vorab.</div>`;
+  zugangZeigen();
+  const n = s.nutzung || {}, namen = {overpass: "Overpass (Straßennetz)", maptiler: "MapTiler (Karte)", tomtom: "TomTom (Baustellen)", wetter: "Open-Meteo (Wetter)",
+    ortssuche: "Photon (Ortssuche)", ortsname: "Photon (Ortsname)", hoehenkacheln: "Geländehöhen (AWS)", dgm_stac: "DGM1-Katalog", rwgps: "Ride with GPS", rwgps_upload: "RWGPS Upload"};
+  const arten = [...new Set(Object.keys(n).filter(k => k !== "tag").map(k => k.replace(/_cache$/, "")))].sort();
+  $("#nutzung").innerHTML = arten.length ? `<table class="tabelle">${arten.map(k => `<tr><td>${esc(namen[k] || k)}</td><td>${zahl(n[k] || 0)} online · ${zahl(n[k + "_cache"] || 0)} gespeichert</td></tr>`).join("")}</table>` : '<div class="hinweis">Heute noch keine Abrufe.</div>';
+  $("#ordner").innerHTML = `Daten: ${esc(s.datenordner)}<br>Programm: ${esc(s.programmordner)}`;
+  if ((s.job.netz.laeuft || s.job.plan.laeuft) && !S.jobAktiv) { warNetz = s.job.netz.laeuft; warPlan = s.job.plan.laeuft; jobVerfolgen(); }
+  baustellenLaden();
+}
+$("#statusneu").onclick = statusLaden;
+$("#protokoll").onclick = async () => { const t = await api("/api/protokoll").catch(x => x.message); const w = window.open("", "_blank"); if (w) { w.document.title = "Protokoll"; w.document.body.innerHTML = "<pre style='white-space:pre-wrap;font:12px Consolas,monospace'></pre>"; w.document.body.firstChild.textContent = t; } };
+$("#ksave").onclick = async () => {
+  const body = {}; [["k-mt", "maptiler_api_key"], ["k-tt", "tomtom_api_key"], ["k-rk", "rwgps_api_key"], ["k-rt", "rwgps_auth_token"]].forEach(([i, k]) => { const v = $("#" + i).value.trim(); if (v) body[k] = v; });
+  if (!Object.keys(body).length) return;
+  try { await api("/api/config", {body}); ["k-mt", "k-tt", "k-rk", "k-rt"].forEach(i => $("#" + i).value = ""); S.mtOk = null; S.mtMeldung = ""; await statusLaden(); mtPruefen(true); }
+  catch (x) { alert(x.message); }
+};
+
+// ---------------------------------------------------------------- Start
+(async () => {
+  const [e, r, z] = await Promise.all(["einstellungen4", "routen4", "sperren4"].map(n => api("/api/store/" + n).catch(() => null)));
+  if (e && typeof e === "object") { S.e = Object.assign(structuredClone(STD), e); S.e.kat = Object.assign({}, STD.kat, e.kat || {}); }
+  if (Array.isArray(r)) S.gespeichert = r.filter(x => x && x.d && Array.isArray(x.d.linie)).map(x => ({...x, sichtbar: x.sichtbar !== false}));
+  if (Array.isArray(z)) S.zonen = z.filter(x => x && isFinite(x.lat) && isFinite(x.lon));
+  if (S.e.ansicht) map.setView([S.e.ansicht[0], S.e.ansicht[1]], S.e.ansicht[2]); else if (S.e.start) map.setView([S.e.start.lat, S.e.start.lon], 11);
+  formularZeigen(); markerZeichnen(); zonenZeichnen(); listenZeigen(); routenZeichnen();
+  await statusLaden();
+  if (S.status && S.status.schluessel.maptiler) mtPruefen(false); else { S.mtOk = false; S.mtMeldung = "Kein MapTiler-Schlüssel gefunden. Unter „Schlüssel eintragen“ ergänzen."; basisSetzen(); }
+  anstiegeLaden(); wetterLaden(); fahrtenLaden();
+  // Automatisch vorbereiten: Start bekannt, aber noch kein Gebiet -> Netz fuer die eingestellte Distanz im Hintergrund laden
+  if (S.e.start && S.status && !S.status.gebiet && !S.status.job.netz.laeuft) {
+    try { await api("/api/netz/aufbauen", {body: {lat: S.e.start.lat, lon: S.e.start.lon, radius: autoRadius()}}); warNetz = true; jobVerfolgen(); } catch (x) {}
+  }
+  setInterval(wetterLaden, 30 * 60e3);
+})();
+})();
+</script>
+</body>
+</html>
